@@ -1,7 +1,8 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { ExternalLink, X } from "lucide-react";
+import Link from "next/link";
+import { Banknote, ExternalLink, MessagesSquare, X } from "lucide-react";
 import { CompanyAvatar } from "@/components/ui";
 import { removeSaved, updateStatus } from "./actions";
 import { STATUSES } from "./statuses";
@@ -65,7 +66,7 @@ export function SavedBoard({ apps }: { apps: App[] }) {
         {COLUMNS.map((col) => {
           const list = items.filter((a) => col.statuses.includes(a.status));
           return (
-            <section key={col.id} aria-labelledby={`col-${col.id}`} className="flex flex-col rounded-xl bg-[#e9edf3] p-2.5">
+            <section key={col.id} aria-labelledby={`col-${col.id}`} className="flex flex-col rounded-2xl bg-[#eceff5] p-2.5">
               <h2 id={`col-${col.id}`} className="flex items-center gap-2 px-1.5 pb-2.5 pt-1 text-sm font-bold">
                 <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${col.accent}`} />
                 {col.label}
@@ -73,13 +74,13 @@ export function SavedBoard({ apps }: { apps: App[] }) {
               </h2>
               <ul className="flex flex-1 flex-col gap-2">
                 {list.map((a) => (
-                  <li key={a.id} className="rounded-lg border border-line bg-paper p-3 shadow-[0_1px_0_#dfe4ec]">
+                  <li key={a.id} className="rounded-xl border border-line bg-paper p-3">
                     <div className="flex items-start gap-2.5">
                       <CompanyAvatar name={a.jobs?.company_name ?? "?"} size="sm" />
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold leading-snug" dir="auto">
+                        <Link href={`/saved/${a.id}`} className="font-semibold leading-snug hover:text-brand" dir="auto">
                           {a.jobs?.title}
-                        </p>
+                        </Link>
                         <p className="truncate text-sm text-ink-soft" dir="auto">
                           {a.jobs?.company_name}
                         </p>
@@ -106,6 +107,15 @@ export function SavedBoard({ apps }: { apps: App[] }) {
                         </option>
                       ))}
                     </select>
+                    {col.id === "interviewing" ? (
+                      <Link href={`/saved/${a.id}`} className="btn mt-2 w-full py-1.5 text-sm">
+                        <MessagesSquare size={14} aria-hidden /> Interview prep
+                      </Link>
+                    ) : col.id === "applied" || col.id === "offer" ? (
+                      <Link href={`/saved/${a.id}`} className="btn-quiet mt-2 w-full py-1.5 text-sm">
+                        <Banknote size={14} aria-hidden /> Salary range
+                      </Link>
+                    ) : null}
                     <div className="mt-2 flex items-center justify-between text-xs text-ink-soft">
                       <span>Updated {ago(a.updated_at)}</span>
                       {a.jobs?.url && (

@@ -40,9 +40,9 @@ export default async function Dashboard() {
     {
       done: !!master,
       title: "Add your resume",
-      body: "Jobim reviews it and lists your skills and experience. Match scores are based on it.",
-      href: "/resume/upload",
-      cta: "Upload resume",
+      body: "Fill in your details or upload an existing resume. Match scores are based on it, and you can download it in six designs.",
+      href: "/resume",
+      cta: "Add my resume",
     },
     {
       done: (verifiedCount ?? 0) > 0,

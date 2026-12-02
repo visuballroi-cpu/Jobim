@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, Upload } from "lucide-react";
+import { FileText, Palette, PenLine, Upload } from "lucide-react";
 import { EmptyState, PageHeader, ScoreRing } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import type { Critique } from "@/lib/resume/schema";
@@ -38,11 +38,16 @@ export default async function ResumePage() {
         <EmptyState
           icon={<FileText size={22} aria-hidden />}
           title="You haven't added a resume yet"
-          body="Upload it and Jobim will review it, suggest concrete fixes, and list your skills and experience for you to confirm. Match scores get much more accurate once your facts are confirmed."
+          body="Fill in your details and Jobim lays them out in the design you choose, or upload an existing resume to get a review and a list of your skills to confirm."
           actions={
-            <Link href="/resume/upload" className="btn">
-              <Upload size={16} aria-hidden /> Upload resume
-            </Link>
+            <>
+              <Link href="/resume/edit" className="btn">
+                <PenLine size={16} aria-hidden /> Build my resume
+              </Link>
+              <Link href="/resume/upload" className="btn-quiet">
+                <Upload size={16} aria-hidden /> Upload a file
+              </Link>
+            </>
           }
         />
       </div>
@@ -58,12 +63,21 @@ export default async function ResumePage() {
         title="My resume"
         description="A review of your resume, and the facts Jobim uses to match you."
         actions={
-          <Link href="/resume/upload" className="btn-quiet">
-            <Upload size={16} aria-hidden /> Upload a new version
-          </Link>
+          <>
+            <Link href="/resume/upload" className="btn-quiet">
+              <Upload size={16} aria-hidden /> Upload a file
+            </Link>
+            <Link href="/resume/edit" className="btn-quiet">
+              <PenLine size={16} aria-hidden /> Edit content
+            </Link>
+            <Link href="/resume/design" className="btn">
+              <Palette size={16} aria-hidden /> Design & download
+            </Link>
+          </>
         }
       />
 
+      {critique && (
       <section className="card space-y-5" aria-labelledby="review">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -105,6 +119,8 @@ export default async function ResumePage() {
           </>
         )}
       </section>
+
+      )}
 
       <section className="card space-y-4" aria-labelledby="facts">
         <div>

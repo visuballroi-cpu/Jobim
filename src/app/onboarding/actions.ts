@@ -8,7 +8,7 @@ export type UploadState = { error?: string };
 
 export async function uploadResume(_prev: UploadState, formData: FormData): Promise<UploadState> {
   const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "בחר קובץ PDF או DOCX" };
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a PDF or DOCX file" };
 
   const supabase = await createClient();
   const {
@@ -22,17 +22,17 @@ export async function uploadResume(_prev: UploadState, formData: FormData): Prom
   } catch (e) {
     return { error: (e as Error).message };
   }
-  if (text.trim().length < 200) return { error: "לא הצלחנו לקרוא טקסט מהקובץ. אם זה PDF סרוק, העלה גרסה עם טקסט." };
+  if (text.trim().length < 200) return { error: "We couldn't read text from this file. If it's a scanned PDF, upload a text-based version." };
 
   const path = `${user.id}/${Date.now()}-${file.name}`;
   const { error: upErr } = await supabase.storage.from("resumes").upload(path, file);
-  if (upErr) return { error: `שמירת הקובץ נכשלה: ${upErr.message}` };
+  if (upErr) return { error: `Saving the file failed: ${upErr.message}` };
 
   let parsed;
   try {
     parsed = await parseResume(text);
   } catch (e) {
-    return { error: `פענוח הקו״ח נכשל: ${(e as Error).message}` };
+    return { error: `Resume analysis failed: ${(e as Error).message}` };
   }
 
   const { error: resErr } = await supabase.from("resumes").insert({

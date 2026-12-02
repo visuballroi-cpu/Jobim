@@ -19,24 +19,23 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-sm card space-y-4">
-      <h1 className="text-xl font-bold">כניסה</h1>
+      <h1 className="text-xl font-bold">Sign in</h1>
       {state === "sent" ? (
-        <p className="text-sm">שלחנו קישור כניסה ל-{email}. פתח אותו מהמייל.</p>
+        <p className="text-sm">We sent a sign-in link to <b>{email}</b>. Open it in this browser.</p>
       ) : (
         <form onSubmit={onSubmit} className="space-y-3">
           <input
             type="email"
             required
-            dir="ltr"
             placeholder="you@example.com"
             className="input"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
           <button className="btn w-full" disabled={state === "sending"}>
-            {state === "sending" ? "שולח…" : "שלח קישור כניסה"}
+            {state === "sending" ? "Sending…" : "Email me a sign-in link"}
           </button>
-          {state === "error" && <p className="text-sm text-red-600">השליחה נכשלה. נסה שוב.</p>}
+          {state === "error" && <p className="text-sm text-red-600">Sending failed. Please try again.</p>}
         </form>
       )}
     </div>

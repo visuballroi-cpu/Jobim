@@ -24,22 +24,22 @@ export default async function Home() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">לוח בקרה</h1>
+      <h1 className="text-2xl font-bold">Dashboard</h1>
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="card">
-          <div className="text-sm text-slate-500">ציון קו״ח בסיס</div>
+          <div className="text-sm text-slate-500">Master resume score</div>
           <div className="text-3xl font-bold">{master.quality?.score ?? "—"}</div>
         </div>
         <div className="card">
-          <div className="text-sm text-slate-500">עובדות שממתינות לאישור</div>
+          <div className="text-sm text-slate-500">Facts awaiting your review</div>
           <div className="text-3xl font-bold">{unverified ?? 0}</div>
         </div>
         <div className="card">
-          <div className="text-sm text-slate-500">פיד משרות</div>
-          <div className="text-sm mt-2 text-slate-600">נפתח בספרינט 2</div>
+          <div className="text-sm text-slate-500">Job feed</div>
+          <div className="text-sm mt-2 text-slate-600">Coming in sprint 2</div>
         </div>
       </div>
-      <Link href="/profile" className="btn">לפרופיל ולביקורת הקו״ח</Link>
+      <Link href="/profile" className="btn">Go to profile & resume review</Link>
     </div>
   );
 }

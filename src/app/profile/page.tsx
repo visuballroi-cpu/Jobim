@@ -8,14 +8,14 @@ import type { Critique } from "@/lib/resume/schema";
 import { addFact, saveFacts, savePreferences } from "./actions";
 
 const KIND_LABEL: Record<string, string> = {
-  skill: "כישור",
-  tool: "כלי",
-  experience: "ניסיון",
-  education: "השכלה",
-  certification: "הסמכה",
-  language: "שפה",
-  achievement: "הישג",
-  project: "פרויקט",
+  skill: "Skill",
+  tool: "Tool",
+  experience: "Experience",
+  education: "Education",
+  certification: "Certification",
+  language: "Language",
+  achievement: "Achievement",
+  project: "Project",
 };
 const SEVERITY: Record<string, string> = { high: "bg-red-100 text-red-800", medium: "bg-amber-100 text-amber-800", low: "bg-slate-100 text-slate-700" };
 
@@ -35,7 +35,7 @@ export default async function ProfilePage() {
       {/* ---- Critique ---- */}
       <section className="card space-y-4">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-lg font-bold">ביקורת קו״ח</h2>
+          <h2 className="text-lg font-bold">Resume review</h2>
           <span className="text-3xl font-bold text-blue-700">{critique?.score ?? "—"}/100</span>
         </div>
         {critique && (
@@ -56,15 +56,15 @@ export default async function ProfilePage() {
             </ul>
           </>
         )}
-        <Link href="/onboarding" className="text-sm text-blue-700 underline">העלאת גרסה חדשה</Link>
+        <Link href="/onboarding" className="text-sm text-blue-700 underline">Upload a new version</Link>
       </section>
 
       {/* ---- Facts vault ---- */}
       <section className="card space-y-4">
         <div>
-          <h2 className="text-lg font-bold">מאגר העובדות שלך</h2>
+          <h2 className="text-lg font-bold">Your facts vault</h2>
           <p className="text-sm text-slate-600">
-            סמן רק מה שנכון. התאמת קו״ח למשרות תשתמש אך ורק בעובדות מאושרות, ולא תעלה רמה או שנות ניסיון.
+            Check only what is true. Resume tailoring uses confirmed facts only, and never raises a level or adds years.
           </p>
         </div>
         <form action={saveFacts} className="space-y-2">
@@ -72,12 +72,12 @@ export default async function ProfilePage() {
             <table className="w-full text-sm">
               <thead className="text-slate-500">
                 <tr className="text-start">
-                  <th className="p-2 text-start">מאושר</th>
-                  <th className="p-2 text-start">סוג</th>
-                  <th className="p-2 text-start">עובדה</th>
-                  <th className="p-2 text-start">רמה</th>
-                  <th className="p-2 text-start">מקור בקו״ח</th>
-                  <th className="p-2 text-start">מחק</th>
+                  <th className="p-2 text-start">Confirmed</th>
+                  <th className="p-2 text-start">Type</th>
+                  <th className="p-2 text-start">Fact</th>
+                  <th className="p-2 text-start">Level</th>
+                  <th className="p-2 text-start">Source in resume</th>
+                  <th className="p-2 text-start">Delete</th>
                 </tr>
               </thead>
               <tbody>
@@ -95,10 +95,10 @@ export default async function ProfilePage() {
                     <td className="p-2">
                       {["skill", "tool", "language"].includes(f.kind) && (
                         <select name={`level:${f.id}`} defaultValue={f.level ?? ""} className="input py-1">
-                          <option value="">לא צוין</option>
-                          <option value="familiar">היכרות</option>
-                          <option value="working">עבודה שוטפת</option>
-                          <option value="expert">מומחיות</option>
+                          <option value="">Not stated</option>
+                          <option value="familiar">Familiar</option>
+                          <option value="working">Working knowledge</option>
+                          <option value="expert">Expert</option>
                         </select>
                       )}
                     </td>
@@ -111,7 +111,7 @@ export default async function ProfilePage() {
               </tbody>
             </table>
           </div>
-          <button className="btn">שמור</button>
+          <button className="btn">Save</button>
         </form>
 
         <form action={addFact} className="flex flex-wrap gap-2 border-t pt-4">
@@ -120,73 +120,73 @@ export default async function ProfilePage() {
               <option key={k} value={k}>{v}</option>
             ))}
           </select>
-          <input name="label" required dir="ltr" placeholder="e.g. Docker" className="input w-48" />
+          <input name="label" required placeholder="e.g. Docker" className="input w-48" />
           <select name="level" className="input w-auto">
-            <option value="">רמה (לא חובה)</option>
-            <option value="familiar">היכרות</option>
-            <option value="working">עבודה שוטפת</option>
-            <option value="expert">מומחיות</option>
+            <option value="">Level (optional)</option>
+            <option value="familiar">Familiar</option>
+            <option value="working">Working knowledge</option>
+            <option value="expert">Expert</option>
           </select>
-          <button className="btn">הוסף עובדה</button>
+          <button className="btn">Add fact</button>
         </form>
       </section>
 
       {/* ---- Search preferences ---- */}
       <section className="card space-y-4">
-        <h2 className="text-lg font-bold">יעדי חיפוש</h2>
+        <h2 className="text-lg font-bold">Search preferences</h2>
         <form action={savePreferences} className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1 text-sm sm:col-span-2">
-            <span>תפקידי יעד (מופרדים בפסיק)</span>
-            <input name="target_roles" dir="ltr" className="input" defaultValue={profile?.target_roles?.join(", ")} placeholder="Backend Developer, DevOps Engineer" />
+            <span>Target roles (comma-separated)</span>
+            <input name="target_roles" className="input" defaultValue={profile?.target_roles?.join(", ")} placeholder="Backend Developer, DevOps Engineer" />
           </label>
           <label className="space-y-1 text-sm">
-            <span>בכירות</span>
+            <span>Seniority</span>
             <select name="seniority" className="input" defaultValue={profile?.seniority ?? ""}>
-              <option value="">לא צוין</option>
-              <option value="junior">ג׳וניור</option>
-              <option value="mid">מיד</option>
-              <option value="senior">סניור</option>
-              <option value="lead">ליד / ניהול</option>
+              <option value="">Not stated</option>
+              <option value="junior">Junior</option>
+              <option value="mid">Mid</option>
+              <option value="senior">Senior</option>
+              <option value="lead">Lead / Manager</option>
             </select>
           </label>
           <label className="space-y-1 text-sm">
-            <span>עיר מגורים (למיון לפי מרחק)</span>
-            <input name="home_city" className="input" defaultValue={profile?.home_city ?? ""} placeholder="תל אביב" />
+            <span>Home city (for distance sorting)</span>
+            <input name="home_city" className="input" defaultValue={profile?.home_city ?? ""} placeholder="Tel Aviv" />
           </label>
           <label className="space-y-1 text-sm">
-            <span>מרחק מקסימלי (ק״מ)</span>
+            <span>Max distance (km)</span>
             <input name="max_distance_km" type="number" className="input" defaultValue={profile?.max_distance_km ?? ""} />
           </label>
           <fieldset className="space-y-1 text-sm">
-            <legend>מסגרת עבודה</legend>
-            {[["onsite", "משרד"], ["hybrid", "היברידי"], ["remote", "מרחוק"]].map(([v, l]) => (
+            <legend>Work mode</legend>
+            {[["onsite", "Onsite"], ["hybrid", "Hybrid"], ["remote", "Remote"]].map(([v, l]) => (
               <label key={v} className="me-4 inline-flex items-center gap-1">
                 <input type="checkbox" name="work_modes" value={v} defaultChecked={profile?.work_modes?.includes(v) ?? true} /> {l}
               </label>
             ))}
           </fieldset>
           <fieldset className="space-y-1 text-sm">
-            <legend>שפת משרות</legend>
-            {[["he", "עברית"], ["en", "אנגלית"]].map(([v, l]) => (
+            <legend>Job language</legend>
+            {[["he", "Hebrew"], ["en", "English"]].map(([v, l]) => (
               <label key={v} className="me-4 inline-flex items-center gap-1">
                 <input type="checkbox" name="job_languages" value={v} defaultChecked={profile?.job_languages?.includes(v) ?? true} /> {l}
               </label>
             ))}
           </fieldset>
           <label className="space-y-1 text-sm">
-            <span>שכר מבוקש — מינימום (₪ ברוטו לחודש)</span>
+            <span>Desired salary — min (₪ gross / month)</span>
             <input name="salary_min" type="number" className="input" defaultValue={profile?.salary_min ?? ""} />
           </label>
           <label className="space-y-1 text-sm">
-            <span>שכר מבוקש — מקסימום</span>
+            <span>Desired salary — max</span>
             <input name="salary_max" type="number" className="input" defaultValue={profile?.salary_max ?? ""} />
           </label>
           <label className="space-y-1 text-sm sm:col-span-2">
-            <span>חברות להחרגה (מופרדות בפסיק)</span>
+            <span>Companies to exclude (comma-separated)</span>
             <input name="excluded_companies" className="input" defaultValue={profile?.excluded_companies?.join(", ")} />
           </label>
           <div className="sm:col-span-2">
-            <button className="btn">שמור יעדים</button>
+            <button className="btn">Save preferences</button>
           </div>
         </form>
       </section>

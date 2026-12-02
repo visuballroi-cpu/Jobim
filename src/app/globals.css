@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-heebo), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 
 body {
   font-family: var(--font-sans);
 }
 
-/* English resume content inside the RTL UI */
+/* Force left-to-right for content inside mixed-direction text */
 .ltr {
   direction: ltr;
   text-align: left;

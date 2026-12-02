@@ -283,6 +283,12 @@ export function ImprovementList({ items, resumeId, resumeName }: { items: Item[]
         )}
       </div>
 
+      {result.done && !noted.length && (
+        <p role="status" className="rounded-xl bg-have/50 px-4 py-3 text-sm">
+          Done. The new version is in the Suggested box of that item. Check it, then apply.
+        </p>
+      )}
+
       {(noted.length > 0 || result.error) && (
       <div className="sticky bottom-20 z-10 rounded-2xl border border-brand/20 bg-brand-soft p-4 md:bottom-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

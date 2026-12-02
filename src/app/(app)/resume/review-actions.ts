@@ -170,7 +170,35 @@ export async function dismissItem(formData: FormData): Promise<void> {
 
 /* ---------- Rewrite with the user's own notes ---------- */
 
-function mergeRewrites(q: Critique, r: Rewrite): Critique {
+/** Every line Apply can replace: the summary, role descriptions and bullets. */
+function resumeLines(doc: ResumeDoc): string[] {
+  return [doc.summary, ...doc.work.flatMap((w) => [w.description, ...w.bullets])].filter((l) => l.trim());
+}
+
+const words = (s: string) => new Set(norm(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2));
+
+/** The resume line this text is about: exact match first, otherwise the line sharing the most words. */
+function matchLine(doc: ResumeDoc, ...hints: string[]): string {
+  const lines = resumeLines(doc);
+  for (const h of hints) {
+    const exact = lines.find((l) => norm(l) === norm(h));
+    if (h && exact) return exact;
+  }
+  let best = "";
+  let bestScore = 0;
+  for (const h of hints.filter(Boolean)) {
+    const hw = words(h);
+    for (const l of lines) {
+      const lw = words(l);
+      const shared = [...hw].filter((w) => lw.has(w)).length;
+      const score = shared / Math.max(1, Math.min(hw.size, lw.size));
+      if (score > bestScore) [best, bestScore] = [l, score];
+    }
+  }
+  return bestScore >= 0.5 ? best : "";
+}
+
+function mergeRewrites(q: Critique, r: Rewrite, doc: ResumeDoc): Critique {
   const next: Critique = { ...q, issues: [...q.issues], bullets: [...(q.bullets ?? [])] };
   for (const it of r.items) {
     const n = Number(it.id.slice(1));
@@ -178,7 +206,10 @@ function mergeRewrites(q: Critique, r: Rewrite): Critique {
     if (it.id[0] === "b" && next.bullets[n]) {
       next.bullets[n] = { ...next.bullets[n], improved: it.rewrite, why: it.why, needsInput };
     } else if (it.id[0] === "i" && next.issues[n]) {
-      next.issues[n] = { ...next.issues[n], rewrite: it.rewrite, original: next.issues[n].original || it.original };
+      const issue = next.issues[n];
+      // Find the real line, so Apply can replace it even when the model paraphrased "original".
+      const original = matchLine(doc, issue.original, it.original, it.rewrite) || issue.original;
+      next.issues[n] = { ...issue, rewrite: it.rewrite, original };
     }
   }
   return next;
@@ -205,9 +236,13 @@ export async function rewriteWithNotes(resumeId: string, notes: { id: string; no
   const text = docToText(master.data);
   if (aiModeFor("rewrite") === "manual") return { manual: { prompt: buildRewritePrompt(text, items, master.targetRole) } };
   try {
+    const t0 = Date.now();
     const r = await rewriteLines(text, items, master.targetRole);
-    await supabase.from("resumes").update({ quality: mergeRewrites(quality, r) }).eq("id", master.id);
+    const merged = mergeRewrites(quality, r, master.data);
+    console.info(`[rewrite] ${items.length} asked, ${r.items.length} returned in ${Date.now() - t0}ms; ids ${r.items.map((i) => i.id).join(",")}`);
+    await supabase.from("resumes").update({ quality: merged }).eq("id", master.id);
   } catch (e) {
+    console.error(`[rewrite] failed: ${(e as Error).message}`);
     return { error: `Rewrite failed: ${(e as Error).message}` };
   }
   revalidatePath("/resume");
@@ -224,6 +259,6 @@ export async function importRewrites(_prev: { error?: string }, formData: FormDa
   } catch (e) {
     return { error: (e as Error).message };
   }
-  await supabase.from("resumes").update({ quality: mergeRewrites(quality, r) }).eq("id", master.id);
+  await supabase.from("resumes").update({ quality: mergeRewrites(quality, r, master.data) }).eq("id", master.id);
   redirect(`/resume?id=${master.id}`);
 }

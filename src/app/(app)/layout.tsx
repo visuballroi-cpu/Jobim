@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { LogOut } from "lucide-react";
 import { AppNav } from "@/components/app-sidebar";
 import { Logo } from "@/components/ui";
@@ -7,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SubmitButton } from "@/components/submit-button";
 
 async function UserBlock() {
+  await connection(); // the session check reads the clock, so it must run at request time
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = (data?.claims?.email as string | undefined) ?? "";

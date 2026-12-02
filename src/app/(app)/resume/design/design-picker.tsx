@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Check, Download, Pencil } from "lucide-react";
+import { Check, CopyPlus, Download, Pencil, Save } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { PAGE_H, PAGE_W, ResumePage, TEMPLATES } from "@/components/resume-templates";
 import { COLORS, type ResumeDoc } from "@/lib/resume/doc";
-import { saveDesign } from "../edit/actions";
+import { saveDesign, saveDesignAs } from "../edit/actions";
 
 /** Renders a real-size page scaled down to `width`. */
 function Scaled({ width, children }: { width: number; children: React.ReactNode }) {
@@ -17,7 +18,11 @@ function Scaled({ width, children }: { width: number; children: React.ReactNode 
   );
 }
 
-export function DesignPicker({ doc, fontVars, id }: { doc: ResumeDoc; fontVars: string; id: string }) {
+export function DesignPicker({ doc, fontVars, id, name }: { doc: ResumeDoc; fontVars: string; id: string; name: string }) {
+  const router = useRouter();
+  const [savedNote, setSavedNote] = useState<string | null>(null);
+  const [asNew, setAsNew] = useState(false);
+  const [newName, setNewName] = useState(`${name} (design)`);
   const [template, setTemplate] = useState(doc.design.template);
   const [color, setColor] = useState(doc.design.color);
   const [pending, start] = useTransition();
@@ -32,6 +37,22 @@ export function DesignPicker({ doc, fontVars, id }: { doc: ResumeDoc; fontVars: 
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  function save() {
+    start(async () => {
+      const res = await saveDesign(id, template, color);
+      if (res.error) return setError(res.error);
+      setSavedNote(`Saved to ${name}.`);
+    });
+  }
+
+  function saveAs() {
+    start(async () => {
+      const res = await saveDesignAs(id, newName, template, color);
+      if (res.error || !res.id) return setError(res.error ?? "Couldn't save.");
+      router.push(`/resume?id=${res.id}`);
+    });
+  }
 
   function download() {
     start(async () => {
@@ -55,7 +76,7 @@ export function DesignPicker({ doc, fontVars, id }: { doc: ResumeDoc; fontVars: 
                     type="button"
                     onClick={() => setTemplate(t.id)}
                     aria-pressed={active}
-                    className={`group w-full rounded-lg border-2 bg-paper p-1.5 text-left transition-colors ${active ? "border-ink" : "border-transparent hover:border-line"}`}
+                    className={`group w-full rounded-lg border-2 bg-paper p-1.5 text-left transition-colors ${active ? "border-brand" : "border-transparent hover:border-line"}`}
                   >
                     <div className="pointer-events-none rounded border border-line">
                       <Scaled width={124}>
@@ -85,7 +106,7 @@ export function DesignPicker({ doc, fontVars, id }: { doc: ResumeDoc; fontVars: 
                 aria-label={c.name}
                 aria-pressed={color === c.id}
                 title={c.name}
-                className={`flex h-9 w-9 items-center justify-center rounded-full ring-offset-2 ${color === c.id ? "ring-2 ring-ink" : ""}`}
+                className={`flex h-9 w-9 items-center justify-center rounded-full ring-offset-2 ${color === c.id ? "ring-2 ring-brand" : ""}`}
                 style={{ background: c.id }}
               >
                 {color === c.id && <Check size={16} className="text-white" aria-hidden />}
@@ -98,6 +119,26 @@ export function DesignPicker({ doc, fontVars, id }: { doc: ResumeDoc; fontVars: 
           <button type="button" className="btn w-full" onClick={download} disabled={pending}>
             <Download size={16} aria-hidden /> {pending ? "Preparing…" : "Download PDF"}
           </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="btn-quiet" onClick={save} disabled={pending}>
+              <Save size={16} aria-hidden /> Save
+            </button>
+            <button type="button" className="btn-quiet" onClick={() => setAsNew((v) => !v)} aria-expanded={asNew} disabled={pending}>
+              <CopyPlus size={16} aria-hidden /> Save as new…
+            </button>
+          </div>
+          {asNew && (
+            <div className="space-y-2 rounded-xl border border-line p-3">
+              <label className="label" htmlFor="design-as-name">
+                Name for the new version
+              </label>
+              <input id="design-as-name" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} className="input" />
+              <button type="button" className="btn w-full" onClick={saveAs} disabled={pending || !newName.trim()}>
+                <CopyPlus size={16} aria-hidden /> Save to My resume
+              </button>
+            </div>
+          )}
+          {savedNote && <p className="rounded-md bg-have/50 px-3 py-2 text-sm">{savedNote}</p>}
           <Link href={`/resume/edit?id=${id}`} className="btn-quiet w-full">
             <Pencil size={16} aria-hidden /> Edit content
           </Link>

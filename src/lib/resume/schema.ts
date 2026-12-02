@@ -71,6 +71,10 @@ export const CritiqueSchema = z.object({
     )
     .default([])
     .describe("A rewrite for every experience bullet that could be stronger. Skip bullets that are already strong."),
+  gaps: z
+    .array(z.object({ requirement: z.string(), status: z.enum(["missing", "partial"]), advice: z.string() }))
+    .optional()
+    .describe("Leave out. Filled by tailoring."),
 });
 export type Critique = z.infer<typeof CritiqueSchema>;
 

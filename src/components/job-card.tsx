@@ -1,4 +1,5 @@
-import { Clock, ExternalLink, Globe, MapPin } from "lucide-react";
+import Link from "next/link";
+import { Clock, ExternalLink, Globe, MapPin, Wand2 } from "lucide-react";
 import { SaveJobButton } from "@/components/save-job-button";
 import { CompanyAvatar, ScoreRing } from "@/components/ui";
 import { timeAgo, type FeedRow } from "@/lib/jobs/feed";
@@ -62,6 +63,9 @@ export function JobCard({ row, saved, compact = false }: { row: FeedRow; saved: 
           {job.language === "he" ? "Hebrew" : "English"} posting, via {SOURCE_LABEL[job.source] ?? job.source}
         </span>
         <div className="flex flex-wrap items-center gap-2">
+          <Link href={`/resume/tailor?job=${job.id}`} className="btn-quiet px-3 py-1.5">
+            <Wand2 size={14} aria-hidden /> Tailor resume
+          </Link>
           {job.url && (
             <a href={job.url} target="_blank" rel="noreferrer" className="btn-quiet px-3 py-1.5">
               View posting <ExternalLink size={14} aria-hidden />

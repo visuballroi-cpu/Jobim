@@ -81,3 +81,20 @@ export async function saveDesign(id: string, template: string, color: string): P
   const { error } = await supabase.from("resumes").update({ data, template }).eq("id", master.id);
   return error ? { error: error.message } : { ok: true };
 }
+
+/** Keep this design as its own named version in My resume; the current one is unchanged. */
+export async function saveDesignAs(id: string, name: string, template: string, color: string): Promise<SaveState> {
+  const supabase = await createClient();
+  const user = await currentUser(supabase);
+  const { current } = await loadResume(supabase, id);
+  if (!user || !current) return { error: "Save your resume first." };
+  const doc = { ...current.doc, design: { template, color }, meta: { ...current.doc.meta, name: name.trim().slice(0, 80) || `${current.name} (copy)`, primary: false } };
+  const { data, error } = await supabase
+    .from("resumes")
+    .insert({ user_id: user.id, kind: "master", language: "en", data: doc, quality: current.quality, template })
+    .select("id")
+    .single();
+  if (error || !data) return { error: error?.message ?? "Couldn't save the copy." };
+  revalidatePath("/resume");
+  return { ok: true, id: data.id };
+}

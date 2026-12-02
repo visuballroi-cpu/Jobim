@@ -35,7 +35,7 @@ export default async function DesignPage({ searchParams }: PageProps<"/resume/de
   return (
     <div className="space-y-6">
       <PageHeader title={`Choose a design: ${master.name}`} description="Same content, six layouts. The preview updates as you choose." />
-      <DesignPicker doc={master.doc} fontVars={resumeFontVars} id={master.id} />
+      <DesignPicker doc={master.doc} fontVars={resumeFontVars} id={master.id} name={master.name} />
     </div>
   );
 }

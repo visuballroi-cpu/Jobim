@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FileText, Palette, PenLine, Sparkles, Upload } from "lucide-react";
+import { FileText, Palette, PenLine, Sparkles, Upload, Wand2 } from "lucide-react";
 import { ImprovementList, type Item } from "./improvement-list";
 import { EmptyState, PageHeader, ScoreRing } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -119,6 +119,9 @@ export default async function ResumePage({ searchParams }: PageProps<"/resume">)
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link href={`/resume/tailor?from=${current.id}`} className="btn-quiet">
+              <Wand2 size={16} aria-hidden /> Tailor to a role
+            </Link>
             <Link href={`/resume/edit${q}`} className="btn-quiet">
               <PenLine size={16} aria-hidden /> Edit content
             </Link>
@@ -164,6 +167,30 @@ export default async function ResumePage({ searchParams }: PageProps<"/resume">)
         )}
       </section>
 
+      )}
+
+      {critique?.gaps && critique.gaps.length > 0 && (
+        <section className="card space-y-4" aria-labelledby="gaps">
+          <div>
+            <h2 id="gaps" className="text-xl font-bold">
+              Missing for {current.targetRole || "this role"}
+            </h2>
+            <p className="text-sm text-ink-soft">
+              Jobim didn&apos;t add these to your resume, because they aren&apos;t in it. If one is true, add it in Edit content.
+            </p>
+          </div>
+          <ul className="space-y-2">
+            {critique.gaps.map((g) => (
+              <li key={g.requirement} className="rounded-xl border border-line p-4 text-sm">
+                <span className={`me-2 rounded px-2 py-0.5 text-xs font-semibold ${g.status === "missing" ? "bg-miss" : "bg-close"}`}>
+                  {g.status === "missing" ? "Missing" : "Partly there"}
+                </span>
+                <b>{g.requirement}</b>
+                <p className="mt-1 text-ink-soft">{g.advice}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <section className="card space-y-4" aria-labelledby="improve">

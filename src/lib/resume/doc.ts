@@ -66,7 +66,16 @@ export function emptyDoc(): ResumeDoc {
 const year = (d?: string | null) => (d ? d.slice(0, 7) : "");
 
 /** Convert a parsed resume (JSON Resume shape, from the upload flow) into the builder format. */
+/** Bullets pasted from another document often keep their own "•", which then prints twice. */
+const cleanBullet = (b: string) => b.replace(/^[\s•·▪◦‣\-–—*]+/u, "").trim();
+
 export function toDoc(data: unknown): ResumeDoc {
+  const doc = toDocRaw(data);
+  doc.work.forEach((w) => (w.bullets = w.bullets.map(cleanBullet).filter(Boolean)));
+  return doc;
+}
+
+function toDocRaw(data: unknown): ResumeDoc {
   const d = (data ?? {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   if (d.format === "jobim-v1") {
     const parsed = ResumeDocSchema.safeParse(d);

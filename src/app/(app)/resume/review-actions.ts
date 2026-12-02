@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loadResume } from "@/lib/resume/store";
+import { currentUser } from "@/lib/supabase/user";
 import { aiModeFor } from "@/lib/ai/mode";
 import { docToText, type ResumeDoc } from "@/lib/resume/doc";
 import { buildReviewPrompt, buildRewritePrompt, readPasted, reviewResume, rewriteLines, type RewriteRequest } from "@/lib/resume/parse";
@@ -119,6 +120,43 @@ export async function applyMany(resumeId: string, edits: { id: string; original:
   if (done.size) await supabase.from("resumes").update({ data: doc, quality }).eq("id", master.id);
   revalidatePath("/resume");
   return { applied: done.size, skipped: edits.length - done.size };
+}
+
+/**
+ * Save the ready suggestions into a new copy and keep the original untouched.
+ * The copy gets its own review right away, so it has its own score.
+ */
+export async function saveAsNew(
+  resumeId: string,
+  name: string,
+  edits: { id: string; original: string; text: string }[],
+): Promise<{ error?: string }> {
+  const { supabase, master } = await loadMaster(resumeId);
+  const user = await currentUser(supabase);
+  if (!master || !user) return { error: "Add your resume first." };
+  const doc = structuredClone(master.data);
+  for (const e of edits) {
+    const text = e.text.trim();
+    if (text && !/\[[^\]]+\]/.test(text)) replaceText(doc, e.original, text);
+  }
+  doc.meta = { name: name.trim().slice(0, 80) || `${doc.meta.name || "My resume"} (edited)`, targetRole: master.targetRole, primary: false };
+
+  let quality: Critique | null = null;
+  if (aiModeFor("review") !== "manual") {
+    try {
+      quality = await reviewResume(docToText(doc), master.targetRole);
+    } catch {
+      quality = null; // the copy is still saved; the user can run a review from its page
+    }
+  }
+  const { data, error } = await supabase
+    .from("resumes")
+    .insert({ user_id: user.id, kind: "master", language: "en", data: doc, quality, template: doc.design.template })
+    .select("id")
+    .single();
+  if (error || !data) return { error: error?.message ?? "Couldn't save the copy." };
+  revalidatePath("/resume");
+  redirect(`/resume?id=${data.id}`);
 }
 
 export async function dismissItem(formData: FormData): Promise<void> {

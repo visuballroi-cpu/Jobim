@@ -181,7 +181,7 @@ export default async function ResumePage({ searchParams }: PageProps<"/resume">)
           </Link>
         </div>
         {critique ? (
-          <ImprovementList items={items} resumeId={current.id} />
+          <ImprovementList items={items} resumeId={current.id} resumeName={current.name} />
         ) : (
           <p className="text-sm text-ink-soft">Get a review to see what to improve.</p>
         )}

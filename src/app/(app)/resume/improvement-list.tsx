@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
-import { Check, Loader2, MessageSquareText, Save, Sparkles, X } from "lucide-react";
+import { Check, CopyPlus, Loader2, MessageSquareText, Save, Sparkles, X } from "lucide-react";
 import { ManualAiStep } from "@/components/manual-ai-step";
-import { applyEdit, applyMany, dismissItem, importRewrites, rewriteWithNotes, type NotesState } from "./review-actions";
+import { applyEdit, applyMany, dismissItem, saveAsNew, importRewrites, rewriteWithNotes, type NotesState } from "./review-actions";
 
 export type Item = {
   id: string;
@@ -118,7 +118,7 @@ function ItemCard({ item, resumeId, note, onNote, onText }: { item: Item; resume
 }
 
 /** Every flagged line with a ready fix, a note box, and one button to rewrite all noted lines at once. */
-export function ImprovementList({ items, resumeId }: { items: Item[]; resumeId: string }) {
+export function ImprovementList({ items, resumeId, resumeName }: { items: Item[]; resumeId: string; resumeName: string }) {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [result, setResult] = useState<NotesState>({});
@@ -129,6 +129,17 @@ export function ImprovementList({ items, resumeId }: { items: Item[]; resumeId: 
   const textOf = (i: Item) => texts[i.id] ?? i.suggestion;
   const ready = items.filter((i) => i.original && textOf(i).trim() && !hasPlaceholder(textOf(i)));
   const blocked = items.filter((i) => i.original && hasPlaceholder(textOf(i))).length;
+
+  const [asNew, setAsNew] = useState(false);
+  const [newName, setNewName] = useState(`${resumeName} (edited)`);
+  const [asNewError, setAsNewError] = useState<string | null>(null);
+
+  function saveCopy() {
+    startSave(async () => {
+      const r = await saveAsNew(resumeId, newName, ready.map((i) => ({ id: i.id, original: i.original, text: textOf(i) })));
+      if (r?.error) setAsNewError(r.error);
+    });
+  }
 
   function saveAll() {
     startSave(async () => {
@@ -179,10 +190,31 @@ export function ImprovementList({ items, resumeId }: { items: Item[]; resumeId: 
             : "No suggestions ready to save."}
           {blocked > 0 && ` ${blocked} with [blanks] stay here until you fill them in.`}
         </p>
-        <button type="button" className="btn" disabled={!ready.length || saving} onClick={saveAll}>
-          {saving ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Save size={16} aria-hidden />}
-          {saving ? "Saving…" : "Save all to my resume"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-quiet" disabled={!ready.length || saving} onClick={() => setAsNew((v) => !v)} aria-expanded={asNew}>
+            <CopyPlus size={16} aria-hidden /> Save as new…
+          </button>
+          <button type="button" className="btn" disabled={!ready.length || saving} onClick={saveAll}>
+            {saving && !asNew ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Save size={16} aria-hidden />}
+            {saving && !asNew ? "Saving…" : "Save all to my resume"}
+          </button>
+        </div>
+        {asNew && (
+          <div className="w-full space-y-2 border-t border-line pt-3">
+            <label className="label" htmlFor="save-as-name">
+              Name for the new version
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <input id="save-as-name" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} className="input min-w-0 flex-1" />
+              <button type="button" className="btn" disabled={saving || !newName.trim()} onClick={saveCopy}>
+                {saving ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <CopyPlus size={16} aria-hidden />}
+                {saving ? "Saving and scoring…" : "Save as new resume"}
+              </button>
+            </div>
+            <p className="text-sm text-ink-soft">Your current version stays as it is. The new one gets its own review and score.</p>
+            {asNewError && <p className="rounded-md bg-miss/50 px-3 py-2 text-sm">{asNewError}</p>}
+          </div>
+        )}
         {saved && (
           <p role="status" className={`w-full rounded-md px-3 py-2 text-sm ${saved.error ? "bg-miss/50" : "bg-have/50"}`}>
             {saved.error ??

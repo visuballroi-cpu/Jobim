@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { currentUser } from "@/lib/supabase/user";
-import { aiMode } from "@/lib/ai/mode";
+import { aiModeFor } from "@/lib/ai/mode";
 import { buildParsePrompt, fileToText, parseResume, readPastedParse } from "@/lib/resume/parse";
 import type { ParseResult } from "@/lib/resume/schema";
 import { toDoc } from "@/lib/resume/doc";
@@ -22,7 +22,7 @@ async function requireUser() {
   return { supabase, user };
 }
 
-async function saveParsed(filePath: string, parsed: ParseResult): Promise<{ error?: string; id?: string }> {
+async function saveParsed(filePath: string, parsed: ParseResult, keepCritique = true): Promise<{ error?: string; id?: string }> {
   const { supabase, user } = await requireUser();
   // Each upload becomes its own named version in My resume.
   const doc = toDoc(parsed.resume);
@@ -31,7 +31,7 @@ async function saveParsed(filePath: string, parsed: ParseResult): Promise<{ erro
   doc.meta = { name: (fileName || "Uploaded resume").slice(0, 80), targetRole: "", primary: existing.length === 0 };
   const { data: row, error: resErr } = await supabase
     .from("resumes")
-    .insert({ user_id: user.id, kind: "master", language: "en", file_path: filePath, data: doc, quality: parsed.critique })
+    .insert({ user_id: user.id, kind: "master", language: "en", file_path: filePath, data: doc, quality: keepCritique ? parsed.critique : null })
     .select("id")
     .single();
   if (resErr) return { error: resErr.message };
@@ -77,7 +77,8 @@ export async function uploadResume(_prev: UploadState, formData: FormData): Prom
   const { error: upErr } = await supabase.storage.from("resumes").upload(filePath, file);
   if (upErr) return { error: `Saving the file failed: ${upErr.message}` };
 
-  if (aiMode() === "manual") {
+  const mode = aiModeFor("parse");
+  if (mode === "manual") {
     return { manual: { prompt: buildParsePrompt(text), filePath } };
   }
 
@@ -87,9 +88,10 @@ export async function uploadResume(_prev: UploadState, formData: FormData): Prom
   } catch (e) {
     return { error: `Resume analysis failed: ${(e as Error).message}` };
   }
-  const saved = await saveParsed(filePath, parsed);
+  // Gemini only reads the file; the review comes from Claude as the next step.
+  const saved = await saveParsed(filePath, parsed, mode === "api");
   if (saved.error) return { error: saved.error };
-  redirect(`/resume?id=${saved.id}`);
+  redirect(mode === "api" ? `/resume?id=${saved.id}` : `/resume/review?id=${saved.id}&new=1`);
 }
 
 export type ImportState = { error?: string };

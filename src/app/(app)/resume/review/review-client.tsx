@@ -6,7 +6,7 @@ import { Loader2, Sparkles } from "lucide-react";
 import { ManualAiStep } from "@/components/manual-ai-step";
 import { importReview, requestReview, type ReviewState } from "../review-actions";
 
-export function ReviewClient({ resumeId, name, targetRole }: { resumeId: string; name: string; targetRole: string }) {
+export function ReviewClient({ resumeId, name, targetRole, fresh }: { resumeId: string; name: string; targetRole: string; fresh?: boolean }) {
   const [state, setState] = useState<ReviewState>({});
   const [pending, start] = useTransition();
 
@@ -15,8 +15,13 @@ export function ReviewClient({ resumeId, name, targetRole }: { resumeId: string;
       <Link href={`/resume?id=${resumeId}`} className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline">
         Back to My resume
       </Link>
+      {fresh && (
+        <p className="rounded-md bg-have/40 px-3 py-2 text-sm">
+          Your resume is in, and your details and facts are filled in. Last step: Claude reviews it and suggests a fix for each line.
+        </p>
+      )}
       <div>
-        <h1 className="text-2xl font-bold">Get a fresh review: {name}</h1>
+        <h1 className="text-2xl font-bold">{fresh ? "Get Claude's review" : `Get a fresh review: ${name}`}</h1>
         <p className="mt-1 text-ink-soft">
           Reviews your current resume, including any edits you made, and suggests a stronger version of each bullet that
           needs it. Suggestions use only what&apos;s already in your resume.

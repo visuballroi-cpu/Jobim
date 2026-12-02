@@ -12,6 +12,16 @@ export function aiMode(): AiMode {
   return "manual";
 }
 
+/**
+ * Who does which job. The review (scores, notes, what to fix) always comes from Claude:
+ * through the API if there's a key, otherwise by copy-paste in the user's own Claude.
+ * Reading an upload and rewriting lines can run on Gemini automatically.
+ */
+export function aiModeFor(task: "parse" | "review" | "rewrite"): AiMode {
+  if (task === "review") return process.env.ANTHROPIC_API_KEY ? "api" : "manual";
+  return aiMode();
+}
+
 /** Pulls the JSON object out of a pasted model answer (tolerates ```json fences and surrounding prose). */
 export function extractJson(pasted: string): unknown {
   const fenced = pasted.match(/```(?:json)?\s*([\s\S]*?)```/i);

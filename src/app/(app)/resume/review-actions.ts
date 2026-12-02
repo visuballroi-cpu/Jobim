@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loadResume } from "@/lib/resume/store";
-import { aiMode } from "@/lib/ai/mode";
+import { aiModeFor } from "@/lib/ai/mode";
 import { docToText, type ResumeDoc } from "@/lib/resume/doc";
 import { buildReviewPrompt, buildRewritePrompt, readPasted, reviewResume, rewriteLines, type RewriteRequest } from "@/lib/resume/parse";
 import { CritiqueSchema, RewriteSchema, type Critique, type Rewrite } from "@/lib/resume/schema";
@@ -24,7 +24,7 @@ export async function requestReview(resumeId: string): Promise<ReviewState> {
   const { supabase, master } = await loadMaster(resumeId);
   if (!master) return { error: "Add your resume first." };
   const text = docToText(master.data);
-  if (aiMode() === "manual") return { manual: { prompt: buildReviewPrompt(text, master.targetRole) } };
+  if (aiModeFor("review") === "manual") return { manual: { prompt: buildReviewPrompt(text, master.targetRole) } };
   try {
     const critique = await reviewResume(text, master.targetRole);
     await supabase.from("resumes").update({ quality: critique }).eq("id", master.id);
@@ -143,7 +143,7 @@ export async function rewriteWithNotes(resumeId: string, notes: { id: string; no
     });
   if (!items.length) return { error: "Write a note on at least one line." };
   const text = docToText(master.data);
-  if (aiMode() === "manual") return { manual: { prompt: buildRewritePrompt(text, items, master.targetRole) } };
+  if (aiModeFor("rewrite") === "manual") return { manual: { prompt: buildRewritePrompt(text, items, master.targetRole) } };
   try {
     const r = await rewriteLines(text, items, master.targetRole);
     await supabase.from("resumes").update({ quality: mergeRewrites(quality, r) }).eq("id", master.id);

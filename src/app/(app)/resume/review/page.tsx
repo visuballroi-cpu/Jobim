@@ -8,7 +8,8 @@ export const instant = false;
 
 export default async function ReviewPage({ searchParams }: PageProps<"/resume/review">) {
   const supabase = await createClient();
-  const { current } = await loadResume(supabase, pickId((await searchParams).id));
+  const sp = await searchParams;
+  const { current } = await loadResume(supabase, pickId(sp.id));
   if (!current) redirect("/resume");
-  return <ReviewClient resumeId={current.id} name={current.name} targetRole={current.targetRole} />;
+  return <ReviewClient resumeId={current.id} name={current.name} targetRole={current.targetRole} fresh={sp.new === "1"} />;
 }

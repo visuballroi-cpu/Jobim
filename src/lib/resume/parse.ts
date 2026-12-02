@@ -121,7 +121,6 @@ ${resumeText}
 }
 
 export async function reviewResume(resumeText: string, targetRole?: string): Promise<Critique> {
-  if (aiMode() === "gemini") return geminiJson(buildReviewPrompt(resumeText, targetRole), CritiqueSchema);
   const msg = await anthropic().messages.parse({
     model: MODELS.writer,
     max_tokens: 6000,

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FileText, Palette, PenLine, Sparkles, Upload } from "lucide-react";
-import { BulletSuggestion } from "./bullet-suggestion";
+import { ImprovementList, type Item } from "./improvement-list";
 import { EmptyState, PageHeader, ScoreRing } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import type { Critique } from "@/lib/resume/schema";
@@ -58,6 +58,33 @@ export default async function ResumePage() {
 
   const critique = master.quality as Critique | null;
   const unconfirmed = (facts ?? []).filter((f) => !f.verified).length;
+  const sevRank = { high: 0, medium: 1, low: 2 } as const;
+  const items: Item[] = critique
+    ? [
+        ...critique.issues
+          .map((i, n) => ({ i, n }))
+          .sort((x, y) => sevRank[x.i.severity] - sevRank[y.i.severity])
+          .map(({ i, n }) => ({
+            id: `i${n}`,
+            label: SEVERITY[i.severity]?.label ?? i.severity,
+            labelCls: SEVERITY[i.severity]?.cls ?? "bg-wash",
+            title: i.area,
+            problem: i.problem,
+            original: i.original ?? "",
+            suggestion: i.rewrite ?? "",
+            advice: i.suggestion,
+          })),
+        ...(critique.bullets ?? []).map((b, n) => ({
+          id: `b${n}`,
+          label: "Bullet",
+          labelCls: "bg-close",
+          title: b.role,
+          problem: b.why,
+          original: b.original,
+          suggestion: b.improved,
+        })),
+      ]
+    : [];
 
   return (
     <div className="space-y-8">
@@ -102,52 +129,30 @@ export default async function ResumePage() {
                 </ul>
               </div>
             )}
-            {critique.issues.length > 0 && (
-              <div>
-                <h3 className="font-semibold">What to improve</h3>
-                <ul className="mt-2 space-y-2">
-                  {critique.issues.map((i, n) => (
-                    <li key={n} className="rounded-lg border border-line p-3 text-sm">
-                      <span className={`me-2 rounded px-2 py-0.5 text-xs font-semibold ${SEVERITY[i.severity]?.cls}`}>
-                        {SEVERITY[i.severity]?.label ?? i.severity}
-                      </span>
-                      <b>{i.area}:</b> {i.problem}
-                      <p className="mt-1 text-ink-soft">Fix: {i.suggestion}</p>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </>
         )}
       </section>
 
       )}
 
-      <section className="card space-y-4" aria-labelledby="bullets">
+      <section className="card space-y-4" aria-labelledby="improve">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 id="bullets" className="text-xl font-bold">
-              Stronger bullets
+            <h2 id="improve" className="text-xl font-bold">
+              What to improve
             </h2>
             <p className="text-sm text-ink-soft">
-              A suggested rewrite for each experience bullet that could be stronger. Edit it if you like, then apply it to your resume.
+              Each item has a suggested fix you can edit and apply. To change it your way, write what you want under it and rewrite.
             </p>
           </div>
           <Link href="/resume/review" className="btn-quiet">
             <Sparkles size={16} aria-hidden /> Get a fresh review
           </Link>
         </div>
-        {critique?.bullets?.length ? (
-          <ul className="space-y-3">
-            {critique.bullets.map((b) => (
-              <BulletSuggestion key={b.original} s={b} />
-            ))}
-          </ul>
+        {critique ? (
+          <ImprovementList items={items} />
         ) : (
-          <p className="text-sm text-ink-soft">
-            {critique ? "No bullet suggestions right now. Get a fresh review after you edit your resume." : "Get a review to see suggestions for each bullet."}
-          </p>
+          <p className="text-sm text-ink-soft">Get a review to see what to improve.</p>
         )}
       </section>
 

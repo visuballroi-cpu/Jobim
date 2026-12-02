@@ -1,0 +1,175 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useState, useTransition } from "react";
+import { Check, Loader2, MessageSquareText, Sparkles, X } from "lucide-react";
+import { ManualAiStep } from "@/components/manual-ai-step";
+import { applyEdit, dismissItem, importRewrites, rewriteWithNotes, type NotesState } from "./review-actions";
+
+export type Item = {
+  id: string;
+  label: string;
+  labelCls: string;
+  title: string;
+  problem: string;
+  original: string;
+  suggestion: string;
+  /** Text advice when there's no ready-made rewrite (older reviews). */
+  advice?: string;
+};
+
+const hasPlaceholder = (s: string) => /\[[^\]]+\]/.test(s);
+
+function ItemCard({ item, note, onNote, onText }: { item: Item; note: string; onNote: (v: string) => void; onText: (v: string) => void }) {
+  const [text, setText] = useState(item.suggestion);
+  const [state, action, pending] = useActionState(applyEdit, {});
+  const placeholders = text.match(/\[[^\]]+\]/g) ?? [];
+  const canApply = Boolean(item.original && text.trim());
+
+  return (
+    <li className="rounded-lg border border-line p-4">
+      <form action={action} className="space-y-3">
+        <input type="hidden" name="id" value={item.id} />
+        <input type="hidden" name="original" value={item.original} />
+        <div className="text-sm">
+          <span className={`me-2 rounded px-2 py-0.5 text-xs font-semibold ${item.labelCls}`}>{item.label}</span>
+          <b>{item.title}</b>
+          {item.problem && <p className="mt-1 text-ink-soft">{item.problem}</p>}
+        </div>
+
+        {item.original && (
+          <div>
+            <p className="label">Now</p>
+            <p className="text-sm text-ink-soft line-through decoration-miss decoration-2">{item.original}</p>
+          </div>
+        )}
+
+        {item.suggestion ? (
+          <div>
+            <label className="label" htmlFor={`text-${item.id}`}>
+              Suggested
+            </label>
+            <textarea
+              id={`text-${item.id}`}
+              name="text"
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                onText(e.target.value);
+              }}
+              rows={2}
+              className="input bg-have/20 text-sm"
+            />
+          </div>
+        ) : (
+          item.advice && <p className="text-sm">Fix: {item.advice}</p>
+        )}
+
+        {placeholders.length > 0 && (
+          <p className="rounded-md bg-close/50 px-3 py-2 text-sm">
+            Replace {placeholders.join(", ")} with your real figure, or delete it. Jobim never fills these in for you.
+          </p>
+        )}
+
+        <div>
+          <label className="label inline-flex items-center gap-1.5" htmlFor={`note-${item.id}`}>
+            <MessageSquareText size={14} aria-hidden /> What do you want this to say?
+          </label>
+          <textarea
+            id={`note-${item.id}`}
+            value={note}
+            onChange={(e) => onNote(e.target.value)}
+            rows={2}
+            className="input text-sm"
+            placeholder="e.g. I led a team of 4 and cut release time by 30%. Keep it short."
+          />
+        </div>
+
+        {state.error && (
+          <p role="alert" className="rounded-md bg-miss/50 px-3 py-2 text-sm">
+            {state.error}
+          </p>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {canApply && (
+            <button className="btn py-1.5" disabled={pending || hasPlaceholder(text)}>
+              {pending ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Check size={16} aria-hidden />}
+              {pending ? "Applying…" : "Apply to my resume"}
+            </button>
+          )}
+          <button formAction={dismissItem} className="btn-quiet py-1.5">
+            <X size={16} aria-hidden /> {canApply ? "Keep mine" : "Dismiss"}
+          </button>
+        </div>
+      </form>
+    </li>
+  );
+}
+
+/** Every flagged line with a ready fix, a note box, and one button to rewrite all noted lines at once. */
+export function ImprovementList({ items }: { items: Item[] }) {
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [texts, setTexts] = useState<Record<string, string>>({});
+  const [result, setResult] = useState<NotesState>({});
+  const [pending, start] = useTransition();
+  const noted = items.filter((i) => notes[i.id]?.trim());
+
+  function rewrite() {
+    start(async () => {
+      const r = await rewriteWithNotes(noted.map((i) => ({ id: i.id, note: notes[i.id], current: texts[i.id] ?? i.suggestion })));
+      setResult(r);
+      if (r.done) setNotes({});
+    });
+  }
+
+  if (!items.length) {
+    return (
+      <p className="text-sm text-ink-soft">
+        Nothing to improve right now.{" "}
+        <Link href="/resume/review" className="underline underline-offset-4">
+          Get a fresh review
+        </Link>{" "}
+        after you edit your resume.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <ul className="space-y-3">
+        {items.map((item) => (
+          <ItemCard
+            key={`${item.id}:${item.original}:${item.suggestion}`}
+            item={item}
+            note={notes[item.id] ?? ""}
+            onNote={(v) => setNotes((n) => ({ ...n, [item.id]: v }))}
+            onText={(v) => setTexts((t) => ({ ...t, [item.id]: v }))}
+          />
+        ))}
+      </ul>
+
+      <div className="sticky bottom-20 z-10 rounded-lg border border-line bg-paper p-4 shadow-sm md:bottom-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-ink-soft">
+            {noted.length
+              ? `${noted.length} line${noted.length > 1 ? "s" : ""} with your notes. Jobim rewrites them using only your resume and what you wrote.`
+              : "Write what you want in any line above, then rewrite them all at once."}
+          </p>
+          <button type="button" className="btn" disabled={!noted.length || pending} onClick={rewrite}>
+            {pending ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Sparkles size={16} aria-hidden />}
+            {pending ? "Preparing…" : "Rewrite with my notes"}
+          </button>
+        </div>
+        {result.error && <p className="mt-3 rounded-md bg-miss/50 px-3 py-2 text-sm">{result.error}</p>}
+      </div>
+
+      {result.manual && (
+        <div className="card">
+          <h3 className="mb-4 text-lg font-bold">Rewrite with your notes</h3>
+          <ManualAiStep prompt={result.manual.prompt} action={importRewrites} submitLabel="Show the new versions" />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -55,6 +55,8 @@ export const CritiqueSchema = z.object({
       area: z.string(),
       problem: z.string(),
       suggestion: z.string().describe("A concrete fix that uses only information already in the resume, or asks the user for missing info"),
+      original: z.string().default("").describe("If the issue is about specific existing text (the summary, a description or a bullet), that text copied exactly. Empty if it's about something missing"),
+      rewrite: z.string().default("").describe("A ready-to-use fixed version of `original`, or a draft of the missing text. Only facts from the resume; missing figures as [placeholders]. Empty if not applicable"),
     }),
   ),
   bullets: z
@@ -71,6 +73,19 @@ export const CritiqueSchema = z.object({
     .describe("A rewrite for every experience bullet that could be stronger. Skip bullets that are already strong."),
 });
 export type Critique = z.infer<typeof CritiqueSchema>;
+
+/** Rewrites of specific lines, following the user's own notes. */
+export const RewriteSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string().describe("The id of the line, copied from the request"),
+      original: z.string().default("").describe("The existing resume text this line replaces, copied exactly. Keep the given one; empty if it's new text"),
+      rewrite: z.string().describe("The new text for the line"),
+      why: z.string().describe("One short sentence on what changed"),
+    }),
+  ),
+});
+export type Rewrite = z.infer<typeof RewriteSchema>;
 
 export const ParseResultSchema = z.object({
   resume: ResumeSchema,

@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { anthropic, MODELS } from "@/lib/ai/models";
 import { extractJson } from "@/lib/ai/mode";
-import { CritiqueSchema, ParseResultSchema, type Critique, type ParseResult } from "./schema";
+import { CritiqueSchema, ParseResultSchema, RewriteSchema, type Critique, type ParseResult, type Rewrite } from "./schema";
 import type { ZodType } from "zod/v4";
 
 export async function fileToText(file: File): Promise<string> {
@@ -35,6 +35,11 @@ BULLET REWRITES (critique.bullets):
 - Use only facts present in the resume. Never add a number, tool, team size, scope or result that isn't written there.
 - Where a number would make it stronger but isn't in the resume, insert a placeholder in square brackets such as [number], [team size] or [%] and set needsInput to true.
 - Copy "original" exactly as it appears in the resume, so it can be matched and replaced.
+
+ISSUES (critique.issues):
+- When an issue is about specific existing text (the summary, a role description or a bullet), copy that text exactly into "original" and put a ready-to-use fixed version in "rewrite".
+- When it's about something missing, leave "original" empty and put a short draft in "rewrite" built only from the resume, with [placeholders] for anything the user must supply.
+- Don't repeat a bullet that already has an entry in critique.bullets.
 
 Output the resume in English (translate faithfully if the source is in another language; do not translate names of companies, products or technologies).`;
 
@@ -117,5 +122,51 @@ export async function reviewResume(resumeText: string): Promise<Critique> {
     output_config: { format: zodOutputFormat(CritiqueSchema) },
   });
   if (!msg.parsed_output) throw new Error("Model did not return a valid review");
+  return msg.parsed_output;
+}
+
+const REWRITE_SYSTEM = `You rewrite specific lines of a resume, following the owner's own notes.
+
+HONESTY RULES — these override everything else:
+- Use only facts that appear in the resume or in the owner's note for that line. The note is the owner describing their own experience, so you may use what it states, and nothing beyond it.
+- Never add a number, tool, team size, scope, title or result that isn't in the resume or the note. Where a figure would help and neither has it, write a placeholder such as [number] or [%].
+- If the note asks for something that would require inventing facts, do what you honestly can and say so in "why".
+
+STYLE: one or two lines per bullet, strong action verb, outcome first, no filler. English. Follow the note's wishes on tone, length and emphasis.`;
+
+export type RewriteRequest = { id: string; original: string; suggestion: string; issue: string; note: string };
+
+function rewriteBody(resumeText: string, items: RewriteRequest[]) {
+  return `<resume>
+${resumeText}
+</resume>
+
+<lines>
+${JSON.stringify(items, null, 1)}
+</lines>
+
+For each line: "original" is the current text (empty if it doesn't exist yet), "issue" is what a reviewer flagged, "suggestion" is the reviewer's draft, and "note" is what the owner wants. Write the new text for every line.`;
+}
+
+export function buildRewritePrompt(resumeText: string, items: RewriteRequest[]): string {
+  const schema = JSON.stringify(z.toJSONSchema(RewriteSchema), null, 1);
+  return `${REWRITE_SYSTEM}
+
+Return ONLY one JSON object inside a single \`\`\`json code block, with no other text, matching this JSON Schema exactly:
+
+${schema}
+
+${rewriteBody(resumeText, items)}`;
+}
+
+export async function rewriteLines(resumeText: string, items: RewriteRequest[]): Promise<Rewrite> {
+  const msg = await anthropic().messages.parse({
+    model: MODELS.writer,
+    max_tokens: 4000,
+    system: REWRITE_SYSTEM,
+    messages: [{ role: "user", content: rewriteBody(resumeText, items) }],
+    output_config: { format: zodOutputFormat(RewriteSchema) },
+  });
+  if (!msg.parsed_output) throw new Error("Model did not return valid rewrites");
   return msg.parsed_output;
 }

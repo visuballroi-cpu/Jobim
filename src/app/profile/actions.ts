@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { findCity } from "@/lib/geo/cities";
 
 const LEVELS = new Set(["familiar", "working", "expert"]);
 const KINDS = new Set(["skill", "tool", "experience", "education", "certification", "language", "achievement", "project"]);
@@ -60,12 +61,16 @@ export async function savePreferences(formData: FormData) {
     const v = Number(formData.get(k));
     return Number.isFinite(v) && v > 0 ? Math.round(v) : null;
   };
+  const homeCity = String(formData.get("home_city") ?? "").trim();
+  const city = findCity(homeCity);
   await supabase.from("profiles").upsert(
     {
       user_id: user.id,
+      home_lat: city?.lat ?? null,
+      home_lng: city?.lng ?? null,
       target_roles: list("target_roles"),
       seniority: String(formData.get("seniority") ?? "") || null,
-      home_city: String(formData.get("home_city") ?? "") || null,
+      home_city: homeCity || null,
       max_distance_km: num("max_distance_km"),
       work_modes: formData.getAll("work_modes").map(String),
       job_languages: formData.getAll("job_languages").map(String),

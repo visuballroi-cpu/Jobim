@@ -153,6 +153,9 @@ export default async function ProfilePage() {
           <label className="space-y-1 text-sm">
             <span>Home city (for distance sorting)</span>
             <input name="home_city" className="input" defaultValue={profile?.home_city ?? ""} placeholder="Tel Aviv" />
+            {profile?.home_city && profile.home_lat == null && (
+              <span className="block text-xs text-ink-soft">We don&apos;t recognize this city yet. Try the nearest larger city.</span>
+            )}
           </label>
           <label className="space-y-1 text-sm">
             <span>Max distance (km)</span>

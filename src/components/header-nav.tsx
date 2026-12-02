@@ -25,6 +25,9 @@ export async function HeaderNav() {
       <Link href="/dashboard" className="rounded-md px-3 py-2 hover:bg-wash">
         Dashboard
       </Link>
+      <Link href="/jobs" className="rounded-md px-3 py-2 hover:bg-wash">
+        Jobs
+      </Link>
       <Link href="/profile" className="rounded-md px-3 py-2 hover:bg-wash">
         Profile &amp; resume
       </Link>

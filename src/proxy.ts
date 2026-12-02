@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth"];
+// /api/apify and /api/cron authenticate with their own shared secrets.
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/api/apify", "/api/cron"];
 const AUTH_PAGES = ["/login", "/signup"];
 
 export async function proxy(request: NextRequest) {

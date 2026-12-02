@@ -42,7 +42,10 @@ export default async function Dashboard() {
           </div>
           <div className="card">
             <p className="text-sm text-ink-soft">Job feed</p>
-            <p className="mt-2 text-sm">Arrives in the next update: jobs scanned daily, sorted by distance and match.</p>
+            <p className="mt-2 text-sm">New jobs every morning, sorted by distance and match.</p>
+            <Link href="/jobs" className="btn mt-3">
+              Open jobs
+            </Link>
           </div>
         </div>
       </div>

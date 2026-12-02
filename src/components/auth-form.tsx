@@ -118,9 +118,16 @@ export function AuthForm({ mode, notice }: { mode: Mode; notice?: string }) {
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="password" className="label">
-            Password
-          </label>
+          <div className="flex items-baseline justify-between">
+            <label htmlFor="password" className="label">
+              Password
+            </label>
+            {mode === "login" && (
+              <Link href="/forgot-password" className="text-sm text-ink-soft underline underline-offset-4 hover:text-ink">
+                Forgot password?
+              </Link>
+            )}
+          </div>
           <input
             id="password"
             type="password"

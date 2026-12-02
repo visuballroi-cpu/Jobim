@@ -79,7 +79,7 @@ export const RewriteSchema = z.object({
   items: z.array(
     z.object({
       id: z.string().describe("The id of the line, copied from the request"),
-      original: z.string().default("").describe("The existing resume text this line replaces, copied exactly. Keep the given one; empty if it's new text"),
+      original: z.string().default("").describe("The existing resume text this line replaces, copied character for character. Keep the given one. If none was given but the fix rewrites existing text (the summary, a description or a bullet), find that text in the resume and copy it. Empty only for brand-new text"),
       rewrite: z.string().describe("The new text for the line"),
       why: z.string().describe("One short sentence on what changed"),
     }),

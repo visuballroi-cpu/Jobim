@@ -20,7 +20,23 @@ export type Item = {
 
 const hasPlaceholder = (s: string) => /\[[^\]]+\]/.test(s);
 
-function ItemCard({ item, resumeId, note, onNote, onText }: { item: Item; resumeId: string; note: string; onNote: (v: string) => void; onText: (v: string) => void }) {
+function ItemCard({
+  item,
+  resumeId,
+  note,
+  onNote,
+  onText,
+  onAutoFix,
+  fixing,
+}: {
+  item: Item;
+  resumeId: string;
+  note: string;
+  onNote: (v: string) => void;
+  onText: (v: string) => void;
+  onAutoFix: () => void;
+  fixing: boolean;
+}) {
   const [text, setText] = useState(item.suggestion);
   const [state, action, pending] = useActionState(applyEdit, {});
   const [noteOpen, setNoteOpen] = useState(Boolean(note));
@@ -103,6 +119,12 @@ function ItemCard({ item, resumeId, note, onNote, onText }: { item: Item; resume
               {pending ? "Applying…" : "Apply to my resume"}
             </button>
           )}
+          {!item.suggestion && (
+            <button type="button" onClick={onAutoFix} disabled={fixing} className="btn py-1.5">
+              {fixing ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Sparkles size={16} aria-hidden />}
+              {fixing ? "Writing the fix…" : "Write the fix for me"}
+            </button>
+          )}
           {!noteOpen && (
             <button type="button" onClick={() => setNoteOpen(true)} className="btn-quiet py-1.5">
               <MessageSquareText size={16} aria-hidden /> Write it my way
@@ -148,6 +170,18 @@ export function ImprovementList({ items, resumeId, resumeName }: { items: Item[]
     });
   }
 
+  const [fixingId, setFixingId] = useState<string | null>(null);
+  function autoFix(item: Item) {
+    setFixingId(item.id);
+    start(async () => {
+      const r = await rewriteWithNotes(resumeId, [
+        { id: item.id, note: `Apply the reviewer's fix: ${item.advice ?? ""} Write the finished text, using only facts already in the resume.`, current: "" },
+      ]);
+      setResult(r);
+      setFixingId(null);
+    });
+  }
+
   function rewrite() {
     start(async () => {
       const r = await rewriteWithNotes(resumeId, noted.map((i) => ({ id: i.id, note: notes[i.id], current: texts[i.id] ?? i.suggestion })));
@@ -179,6 +213,8 @@ export function ImprovementList({ items, resumeId, resumeName }: { items: Item[]
             note={notes[item.id] ?? ""}
             onNote={(v) => setNotes((n) => ({ ...n, [item.id]: v }))}
             onText={(v) => setTexts((t) => ({ ...t, [item.id]: v }))}
+            onAutoFix={() => autoFix(item)}
+            fixing={pending && fixingId === item.id}
           />
         ))}
       </ul>

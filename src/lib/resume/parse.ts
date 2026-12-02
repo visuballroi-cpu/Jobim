@@ -38,7 +38,7 @@ BULLET REWRITES (critique.bullets):
 - Copy "original" exactly as it appears in the resume, so it can be matched and replaced.
 
 ISSUES (critique.issues):
-- When an issue is about specific existing text (the summary, a role description or a bullet), copy that text exactly into "original" and put a ready-to-use fixed version in "rewrite".
+- When an issue is about specific existing text (the summary, a role description or a bullet), you MUST copy that text exactly into "original" and put a ready-to-use fixed version in "rewrite". Never leave these empty for such issues.
 - When it's about something missing, leave "original" empty and put a short draft in "rewrite" built only from the resume, with [placeholders] for anything the user must supply.
 - Don't repeat a bullet that already has an entry in critique.bullets.
 

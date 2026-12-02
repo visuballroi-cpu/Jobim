@@ -131,3 +131,25 @@ export const COLORS = [
   { id: "#0f5f5c", name: "Teal" },
   { id: "#2b2b2b", name: "Charcoal" },
 ];
+
+/** Plain-text rendering of the resume, for review prompts. */
+export function docToText(doc: ResumeDoc): string {
+  const b = doc.basics;
+  const out: string[] = [b.name, b.label, [b.email, b.phone, b.location, ...b.links.map((l) => l.url)].filter(Boolean).join(" | "), ""];
+  if (doc.summary) out.push("SUMMARY", doc.summary, "");
+  if (doc.work.length) {
+    out.push("PROFESSIONAL EXPERIENCE");
+    for (const w of doc.work) {
+      out.push(`${w.position}, ${w.company} (${formatRange(w.start, w.end, w.current)})`);
+      if (w.description) out.push(w.description);
+      for (const x of w.bullets) out.push(`• ${x}`);
+      out.push("");
+    }
+  }
+  if (doc.skills.length) out.push("SKILLS", doc.skills.join(", "), "");
+  if (doc.languages.length) out.push("LANGUAGES", doc.languages.map((l) => `${l.name} (${l.level})`).join(", "), "");
+  if (doc.education.length) out.push("EDUCATION", ...doc.education.map((e) => `${e.degree}, ${e.institution} (${formatRange(e.start, e.end, e.current)}) ${e.notes}`), "");
+  if (doc.military.length) out.push("MILITARY SERVICE", ...doc.military.map((m) => `${m.role}, ${m.unit} (${formatRange(m.start, m.end, m.current)}) ${m.notes}`), "");
+  if (doc.other.length) out.push("OTHER", ...doc.other.map((o) => `${o.title}, ${o.subtitle} ${o.notes}`), "");
+  return out.join("\n");
+}

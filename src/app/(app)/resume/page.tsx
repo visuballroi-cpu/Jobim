@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { FileText, Palette, PenLine, Upload } from "lucide-react";
+import { FileText, Palette, PenLine, Sparkles, Upload } from "lucide-react";
+import { BulletSuggestion } from "./bullet-suggestion";
 import { EmptyState, PageHeader, ScoreRing } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import type { Critique } from "@/lib/resume/schema";
@@ -122,6 +123,33 @@ export default async function ResumePage() {
       </section>
 
       )}
+
+      <section className="card space-y-4" aria-labelledby="bullets">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="bullets" className="text-xl font-bold">
+              Stronger bullets
+            </h2>
+            <p className="text-sm text-ink-soft">
+              A suggested rewrite for each experience bullet that could be stronger. Edit it if you like, then apply it to your resume.
+            </p>
+          </div>
+          <Link href="/resume/review" className="btn-quiet">
+            <Sparkles size={16} aria-hidden /> Get a fresh review
+          </Link>
+        </div>
+        {critique?.bullets?.length ? (
+          <ul className="space-y-3">
+            {critique.bullets.map((b) => (
+              <BulletSuggestion key={b.original} s={b} />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-ink-soft">
+            {critique ? "No bullet suggestions right now. Get a fresh review after you edit your resume." : "Get a review to see suggestions for each bullet."}
+          </p>
+        )}
+      </section>
 
       <section className="card space-y-4" aria-labelledby="facts">
         <div>

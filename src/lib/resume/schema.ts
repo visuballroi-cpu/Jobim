@@ -57,6 +57,18 @@ export const CritiqueSchema = z.object({
       suggestion: z.string().describe("A concrete fix that uses only information already in the resume, or asks the user for missing info"),
     }),
   ),
+  bullets: z
+    .array(
+      z.object({
+        role: z.string().describe("Job title and company the bullet belongs to"),
+        original: z.string().describe("The bullet exactly as written in the resume"),
+        improved: z.string().describe("The rewritten bullet. Uses only facts already in the resume; any missing number is a placeholder like [number]"),
+        why: z.string().describe("One short sentence: what the rewrite fixes"),
+        needsInput: z.boolean().describe("true if `improved` contains a [placeholder] the user must fill in"),
+      }),
+    )
+    .default([])
+    .describe("A rewrite for every experience bullet that could be stronger. Skip bullets that are already strong."),
 });
 export type Critique = z.infer<typeof CritiqueSchema>;
 

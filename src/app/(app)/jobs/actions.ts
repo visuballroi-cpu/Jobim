@@ -57,7 +57,7 @@ export async function searchBoards(_prev: ScanState, formData: FormData): Promis
     const result = await startScan([q], appOrigin());
     console.info(`[scan] search "${q}": ${result.started} source(s) started`);
     if (!result.started) return { error: result.reason ?? "The search couldn't start. Try again in a few minutes." };
-    return { message: `Searching LinkedIn and Drushim for "${q}". New jobs appear here in 2–5 minutes; refresh to see them.` };
+    return { message: `Searching LinkedIn, Drushim, AllJobs and JobMaster for "${q}". New jobs appear here in 2–5 minutes; refresh to see them.` };
   } catch (e) {
     return { error: (e as Error).message };
   }

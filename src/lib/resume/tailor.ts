@@ -120,5 +120,18 @@ export async function tailorResume(doc: ResumeDoc, role: string, factLabels: str
   const ordered = t.skillsOrder.map((s) => have.get(s.trim().toLowerCase())).filter((s): s is string => !!s);
   next.skills = [...new Set([...ordered, ...doc.skills])];
 
+  // Skills you've confirmed you have and the ad asks for, but the resume never mentions: add them to Skills.
+  // They're yours (confirmed facts), so showing them is honest; this is what closes the gap to the potential score.
+  if (jobAd) {
+    const wanted = new Set(findTerms(jobAd).map((x) => x.name));
+    const shown = new Set(findTerms(source.replace(factLabels.join(" \n "), "")).map((x) => x.name));
+    for (const label of factLabels) {
+      const terms = findTerms(` ${label} `);
+      if (terms.some((x) => wanted.has(x.name) && !shown.has(x.name)) && !next.skills.some((k) => k.toLowerCase() === label.toLowerCase())) {
+        next.skills.push(label);
+      }
+    }
+  }
+
   return { doc: next, gaps: t.gaps, changes: t.changes, reverted };
 }

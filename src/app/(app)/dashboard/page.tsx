@@ -145,7 +145,7 @@ export default async function Dashboard() {
         {top.length ? (
           <div className="grid gap-3">
             {top.map((r) => (
-              <JobCard key={r.job.id} row={r} saved={feed.savedIds.has(r.job.id)} compact />
+              <JobCard key={r.job.id} row={r} saved={feed.savedIds.has(r.job.id)} resumeId={feed.resume?.id} compact />
             ))}
           </div>
         ) : (

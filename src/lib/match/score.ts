@@ -3,11 +3,14 @@ import { findTerms, termsFromLabels, type Term } from "./terms";
 
 export const ALGO_VERSION = "kw-1";
 
-export type Mark = "have" | "close" | "miss";
+/** have: your resume shows it. unshown: you have it (confirmed fact) but this resume doesn't say so. */
+export type Mark = "have" | "unshown" | "close" | "miss";
 export type RequirementMark = { name: string; mark: Mark; note?: string };
 
 export type MatchResult = {
   score: number;
+  /** The score this resume could reach by showing everything you've confirmed you have. Never more than that. */
+  potential: number;
   marks: RequirementMark[];
   parts: { skills: number; title: number; experience: number; conditions: number };
   distanceKm: number | null;
@@ -16,6 +19,8 @@ export type MatchResult = {
 
 export type MatchProfile = {
   facts: { kind: string; label: string; years: number | null }[];
+  /** Text of the resume version being scored. Without it, the score uses your facts alone. */
+  resumeText?: string;
   targetRoles: string[];
   workModes: string[];
   jobLanguages: string[];
@@ -82,19 +87,23 @@ export function scoreJob(job: MatchJob, profile: MatchProfile): MatchResult {
   // --- Skills: every vocabulary term the job mentions, marked against the user's facts.
   const jobTerms: Term[] = [...new Map([...findTerms(text), ...termsFromLabels(job.skills)].map((t) => [t.name, t])).values()];
   const skillFacts = profile.facts.filter((f) => ["skill", "tool", "language", "certification", "project", "experience"].includes(f.kind));
-  const userTerms = termsFromLabels(skillFacts.map((f) => f.label));
-  const userNames = new Set(userTerms.map((t) => t.name));
-  const userGroups = new Map<string, string>();
-  userTerms.forEach((t) => t.group && !userGroups.has(t.group) && userGroups.set(t.group, t.name));
+  const factTerms = termsFromLabels(skillFacts.map((f) => f.label));
+  // What the resume shows (with what it implies), and everything you've confirmed you have.
+  const shownTerms = profile.resumeText !== undefined ? termsFromLabels([profile.resumeText]) : factTerms;
+  const shown = new Set(shownTerms.map((t) => t.name));
+  const owned = new Set([...shown, ...factTerms.map((t) => t.name)]);
+  const groups = new Map<string, string>();
+  [...shownTerms, ...factTerms].forEach((t) => t.group && !groups.has(t.group) && groups.set(t.group, t.name));
 
   const marks: RequirementMark[] = jobTerms.map((t) => {
-    if (userNames.has(t.name)) return { name: t.name, mark: "have" };
-    if (t.group && userGroups.has(t.group)) return { name: t.name, mark: "close", note: `You have ${userGroups.get(t.group)}` };
+    if (shown.has(t.name)) return { name: t.name, mark: "have" };
+    if (owned.has(t.name)) return { name: t.name, mark: "unshown", note: "You have it, but this resume doesn't say so" };
+    if (t.group && groups.has(t.group)) return { name: t.name, mark: "close", note: `You have ${groups.get(t.group)}` };
     return { name: t.name, mark: "miss" };
   });
-  const skills = marks.length
-    ? marks.reduce((s, m) => s + (m.mark === "have" ? 1 : m.mark === "close" ? 0.5 : 0), 0) / marks.length
-    : 0.5; // nothing recognizable in the posting: neutral
+  const skillScore = (counted: (m: RequirementMark) => number) => (marks.length ? marks.reduce((s, m) => s + counted(m), 0) / marks.length : 0.5); // nothing recognizable: neutral
+  const skills = skillScore((m) => (m.mark === "have" ? 1 : m.mark === "close" ? 0.5 : 0));
+  const skillsPotential = skillScore((m) => (m.mark === "have" || m.mark === "unshown" ? 1 : m.mark === "close" ? 0.5 : 0));
 
   // --- Title vs target roles.
   const title = titleSimilarity(job.title, profile.targetRoles);
@@ -115,14 +124,21 @@ export function scoreJob(job: MatchJob, profile: MatchProfile): MatchResult {
   }
   conditions = Math.max(0, conditions);
 
-  let score = 100 * (WEIGHTS.skills * skills + WEIGHTS.title * title + WEIGHTS.experience * experience + WEIGHTS.conditions * conditions);
+  const rest = WEIGHTS.title * title + WEIGHTS.experience * experience + WEIGHTS.conditions * conditions;
+  let score = 100 * (WEIGHTS.skills * skills + rest);
+  let potential = 100 * (WEIGHTS.skills * skillsPotential + rest);
   // Deal-breaker cap: the posting asks for far more years than the user has.
   const capped = need !== null && userYears > 0 && need - userYears >= 3;
-  if (capped) score = Math.min(score, 40);
+  if (capped) {
+    score = Math.min(score, 40);
+    potential = Math.min(potential, 40);
+  }
 
+  const order = ["have", "unshown", "close", "miss"];
   return {
     score: Math.round(score),
-    marks: marks.sort((a, b) => ["have", "close", "miss"].indexOf(a.mark) - ["have", "close", "miss"].indexOf(b.mark)),
+    potential: Math.round(Math.max(score, potential)),
+    marks: marks.sort((a, b) => order.indexOf(a.mark) - order.indexOf(b.mark)),
     parts: { skills, title, experience, conditions },
     distanceKm: dist,
     capped,

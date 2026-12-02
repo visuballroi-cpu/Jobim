@@ -5,7 +5,7 @@ import { clean, dedupeHash, detectLanguage, detectWorkMode, locate, type JobRow 
  * Swapping a scraper means changing one entry here.
  */
 export type Source = {
-  id: "drushim" | "linkedin";
+  id: "drushim" | "linkedin" | "alljobs" | "jobmaster";
   actor: string; // "username~actor-name"
   input: (queries: string[]) => Record<string, unknown>;
   map: (item: Record<string, unknown>) => JobRow | null;
@@ -95,6 +95,88 @@ export const SOURCES: Source[] = [
         salary_max: num(it.salaryMax),
         posted_at: str(it.postedAt),
         skills: Array.isArray(it.skills) ? (it.skills as string[]).filter((s) => typeof s === "string") : [],
+        dedupe_hash: dedupeHash(company, title),
+      };
+    },
+  },
+  {
+    id: "alljobs",
+    actor: "memo23~alljobs-scraper",
+    input: (queries) => ({
+      searchTerms: queries,
+      postedWithinDays: 2,
+      excludeAgencies: false,
+      maxItems: 120,
+      maxConcurrency: 6,
+    }),
+    map: (it: Rec) => {
+      const title = str(it.title);
+      const company = str(it.company) ?? "Confidential company";
+      const id = str(it.jobId) ?? (typeof it.jobId === "number" ? String(it.jobId) : null);
+      if (!title || !id || (it.type && it.type !== "job")) return null;
+      const location = str(it.locality) ?? (Array.isArray(it.locations) ? str(it.locations[0]) : null) ?? str(it.region);
+      const description = [clean(it.description), clean(it.requirements)].filter(Boolean).join("\n\nRequirements:\n");
+      const wt = (str(it.workplaceType) ?? "").toLowerCase();
+      const work_mode = wt.includes("remote") ? "remote" : wt.includes("hybrid") ? "hybrid" : wt ? "onsite" : detectWorkMode(title, description);
+      const { lat, lng } = locate(location);
+      return {
+        source: "alljobs",
+        external_id: id,
+        url: str(it.url),
+        title,
+        company_name: company,
+        location,
+        lat,
+        lng,
+        work_mode,
+        employment_type: str(it.employmentType) ?? (Array.isArray(it.jobTypes) ? (it.jobTypes as string[]).join(", ") : null),
+        language: str(it.language) === "en" ? "en" : detectLanguage(`${title} ${description}`),
+        description,
+        salary_min: null,
+        salary_max: null,
+        posted_at: str(it.datePosted),
+        skills: [],
+        dedupe_hash: dedupeHash(company, title),
+      };
+    },
+  },
+  {
+    id: "jobmaster",
+    actor: "getascraper~jobmaster-scraper",
+    input: (queries) => ({
+      searchQueries: queries,
+      enrichDetail: true,
+      outputMode: "compact",
+      maxDescriptionChars: 8000,
+      maxItems: 120,
+      maxItemsPerQuery: 30,
+      maxPagesPerInput: 2,
+    }),
+    map: (it: Rec) => {
+      const title = str(it.title);
+      const company = str(it.companyName) ?? "Confidential company";
+      const id = str(it.jobId) ?? (typeof it.jobId === "number" ? String(it.jobId) : null);
+      if (!title || !id || (it.status && it.status !== "ok")) return null;
+      const location = str(it.location);
+      const description = [clean(it.descriptionText), clean(it.requirementsText)].filter(Boolean).join("\n\nRequirements:\n");
+      const { lat, lng } = locate(location);
+      return {
+        source: "jobmaster",
+        external_id: id,
+        url: str(it.url) ?? str(it.applyUrl),
+        title,
+        company_name: company,
+        location,
+        lat,
+        lng,
+        work_mode: it.remote === true ? "remote" : detectWorkMode(title, description),
+        employment_type: str(it.employmentType),
+        language: detectLanguage(`${title} ${description}`),
+        description,
+        salary_min: num(it.salaryMin),
+        salary_max: num(it.salaryMax),
+        posted_at: str(it.postedAt),
+        skills: [],
         dedupe_hash: dedupeHash(company, title),
       };
     },

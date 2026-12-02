@@ -44,11 +44,11 @@ function Select({ name, value, options, label }: { name: string; value: string; 
 export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   const sp = await searchParams;
   const get = (k: string, d: string) => (typeof sp[k] === "string" ? (sp[k] as string) : d);
-  const f = { lang: get("lang", "all"), km: get("km", "any"), min: get("min", "0"), mode: get("mode", "any"), sort: get("sort", "smart"), q: get("q", "") };
+  const f = { r: get("r", ""), lang: get("lang", "all"), km: get("km", "any"), min: get("min", "0"), mode: get("mode", "any"), sort: get("sort", "smart"), q: get("q", "") };
 
   const supabase = await createClient();
   const [feed, { data: lastScan }] = await Promise.all([
-    loadFeed(supabase),
+    loadFeed(supabase, f.r || null),
     supabase.from("scan_runs").select("status, started_at").order("started_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
@@ -112,6 +112,9 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden />
           <input name="q" defaultValue={f.q} placeholder="Search jobs, e.g. Customer Success Manager" aria-label="Search" className="input py-2 ps-9" />
         </label>
+        {feed.resumes.length > 1 && (
+          <Select name="r" label="Score against resume" value={feed.resume?.id ?? ""} options={feed.resumes.map((x) => [x.id, `Scored with: ${x.name}`])} />
+        )}
         <Select name="sort" label="Sort" value={f.sort} options={[["smart", "Nearest, then best match"], ["match", "Best match"], ["newest", "Newest"]]} />
         <Select name="km" label="Distance" value={f.km} options={[["any", "Any distance"], ["15", "Up to 15 km"], ["30", "Up to 30 km"], ["50", "Up to 50 km"]]} />
         <Select name="min" label="Minimum match" value={f.min} options={[["0", "Any match"], ["50", "50%+ match"], ["70", "70%+ match"], ["85", "85%+ match"]]} />
@@ -131,7 +134,10 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
 
       <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft">
         <span>
-          <span className="chip-have">Green</span> you have it
+          <span className="chip-have">Green</span> your resume shows it
+        </span>
+        <span>
+          <span className="chip-unshown">Dashed</span> you have it, this resume doesn&apos;t show it
         </span>
         <span>
           <span className="chip-close">Yellow</span> close to what you have
@@ -175,7 +181,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
                 </span>
               </h2>
               {inBand.map((r) => (
-                <JobCard key={r.job.id} row={r} saved={feed.savedIds.has(r.job.id)} />
+                <JobCard key={r.job.id} row={r} saved={feed.savedIds.has(r.job.id)} resumeId={feed.resume?.id} />
               ))}
             </section>
           );
@@ -183,7 +189,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
       ) : (
         <div className="space-y-3">
           {rows.map((r) => (
-            <JobCard key={r.job.id} row={r} saved={feed.savedIds.has(r.job.id)} />
+            <JobCard key={r.job.id} row={r} saved={feed.savedIds.has(r.job.id)} resumeId={feed.resume?.id} />
           ))}
         </div>
       )}

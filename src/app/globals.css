@@ -88,6 +88,7 @@ h1, h2, h3, .font-display {
     @apply inline-block rounded-full px-2.5 py-0.5 text-[13px] font-medium text-ink;
   }
   .chip-have { background: var(--color-have); }
+  .chip-unshown { @apply inline-block rounded-full border border-dashed border-[#1f9d5c] bg-paper px-2.5 py-0.5 text-[13px] font-medium text-ink; }
   .chip-close { background: var(--color-close); }
   .chip-miss { background: var(--color-miss); }
 }

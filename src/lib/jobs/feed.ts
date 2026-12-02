@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { scoreJob, type MatchProfile, type MatchResult } from "@/lib/match/score";
+import { loadResume } from "@/lib/resume/store";
+import { docToText } from "@/lib/resume/doc";
 
 export type FeedJob = {
   id: string;
@@ -28,6 +30,9 @@ export type Feed = {
   savedIds: Set<string>;
   usingUnverified: boolean;
   hasHome: boolean;
+  /** The resume version the scores are measured against, and the others to pick from. */
+  resume: { id: string; name: string } | null;
+  resumes: { id: string; name: string }[];
 };
 
 function daysAgoIso(days: number): string {
@@ -35,18 +40,17 @@ function daysAgoIso(days: number): string {
 }
 
 /** Loads the user's recent jobs, de-duplicates across boards, and scores each against their facts. */
-export async function loadFeed(supabase: SupabaseClient): Promise<Feed> {
-  await connection(); // per-user, time-relative data: always computed at request time
-  const [{ data: jobs }, { data: facts }, { data: profile }, { data: apps }] = await Promise.all([
-    supabase.from("jobs").select("*").gte("created_at", daysAgoIso(21)).order("created_at", { ascending: false }).limit(500),
+/** Everything needed to score jobs for this user against one resume version. */
+export async function loadMatchContext(supabase: SupabaseClient, resumeId?: string | null) {
+  const [{ data: facts }, { data: profile }, { all: resumes, current: resume }] = await Promise.all([
     supabase.from("facts").select("kind, label, years, verified"),
     supabase.from("profiles").select("*").maybeSingle(),
-    supabase.from("applications").select("job_id"),
+    loadResume(supabase, resumeId),
   ]);
-
   const verified = (facts ?? []).filter((x) => x.verified);
   const matchProfile: MatchProfile = {
     facts: (verified.length ? verified : facts ?? []).map((x) => ({ kind: x.kind, label: x.label, years: x.years })),
+    resumeText: resume ? docToText(resume.doc) : undefined,
     targetRoles: profile?.target_roles ?? [],
     workModes: profile?.work_modes ?? [],
     jobLanguages: profile?.job_languages ?? [],
@@ -54,6 +58,25 @@ export async function loadFeed(supabase: SupabaseClient): Promise<Feed> {
     homeLng: profile?.home_lng ?? null,
     maxDistanceKm: profile?.max_distance_km ?? null,
   };
+  return {
+    matchProfile,
+    profile,
+    usingUnverified: verified.length === 0 && (facts ?? []).length > 0,
+    resume,
+    resumes,
+    confirmedFacts: verified.map((x) => x.label),
+  };
+}
+
+/** Loads the user's recent jobs, de-duplicates across boards, and scores each against one resume version. */
+export async function loadFeed(supabase: SupabaseClient, resumeId?: string | null): Promise<Feed> {
+  await connection(); // per-user, time-relative data: always computed at request time
+  const [{ data: jobs }, { data: apps }, ctx] = await Promise.all([
+    supabase.from("jobs").select("*").gte("created_at", daysAgoIso(21)).order("created_at", { ascending: false }).limit(500),
+    supabase.from("applications").select("job_id"),
+    loadMatchContext(supabase, resumeId),
+  ]);
+  const { matchProfile, profile, resume, resumes } = ctx;
   const excluded = new Set<string>((profile?.excluded_companies ?? []).map((c: string) => c.toLowerCase()));
 
   // Same job on several boards: keep the copy with the fullest description.
@@ -71,8 +94,10 @@ export async function loadFeed(supabase: SupabaseClient): Promise<Feed> {
     rows,
     profile: matchProfile,
     savedIds: new Set((apps ?? []).map((a) => a.job_id)),
-    usingUnverified: verified.length === 0 && (facts ?? []).length > 0,
+    usingUnverified: ctx.usingUnverified,
     hasHome: matchProfile.homeLat !== null,
+    resume: resume && { id: resume.id, name: resume.name },
+    resumes: resumes.map((r) => ({ id: r.id, name: r.name })),
   };
 }
 

@@ -4,9 +4,8 @@ import type { ReactNode } from "react";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 text-[22px] font-bold tracking-tight ${className}`}>
-      <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-[15px] font-bold text-white">j</span>
-      jobim
+    <span className={`text-2xl font-extrabold tracking-tight ${className}`}>
+      jobim<span className="mark-have ms-0.5">.</span>
     </span>
   );
 }

@@ -1,7 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+const PUBLIC_PATHS = ["/login", "/signup", "/auth"];
+const AUTH_PAGES = ["/login", "/signup"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -24,8 +25,14 @@ export async function proxy(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const path = request.nextUrl.pathname;
 
-  const isPublic = PUBLIC_PATHS.some((p) => request.nextUrl.pathname.startsWith(p));
+  // Signed-in users skip the landing page and the auth forms.
+  if (user && (path === "/" || AUTH_PAGES.includes(path))) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  const isPublic = path === "/" || PUBLIC_PATHS.some((p) => path.startsWith(p));
   if (!user && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));
   }

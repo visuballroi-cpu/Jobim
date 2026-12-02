@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Plus, Star, Trash2 } from "lucide-react";
 import { SubmitButton } from "@/components/submit-button";
-import { createResume, deleteResume, setPrimary, updateResumeMeta } from "./manage-actions";
+import { deleteResume, setPrimary, updateResumeMeta } from "./manage-actions";
 
 type Summary = { id: string; name: string; targetRole: string; primary: boolean; score: number | null };
 
-function RoleList({ id, roles }: { id: string; roles: string[] }) {
+export function RoleList({ id, roles }: { id: string; roles: string[] }) {
   return (
     <datalist id={id}>
       {roles.map((r) => (
@@ -16,7 +16,7 @@ function RoleList({ id, roles }: { id: string; roles: string[] }) {
 }
 
 /** One card per saved version, plus a way to add another. */
-export function ResumeSwitcher({ resumes, currentId, roleSuggestions }: { resumes: Summary[]; currentId: string; roleSuggestions: string[] }) {
+export function ResumeSwitcher({ resumes, currentId }: { resumes: Summary[]; currentId: string }) {
   return (
     <section aria-label="Your resumes" className="space-y-3">
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -48,42 +48,12 @@ export function ResumeSwitcher({ resumes, currentId, roleSuggestions }: { resume
           );
         })}
         <li>
-          <details className="group h-full rounded-lg border border-dashed border-line bg-paper open:border-solid open:border-ink-soft">
-            <summary className="flex h-full min-h-[76px] cursor-pointer list-none items-center justify-center gap-2 p-4 font-semibold text-ink-soft hover:text-ink group-open:min-h-0 group-open:justify-start group-open:text-ink">
-              <Plus size={18} aria-hidden /> New resume
-            </summary>
-            <form action={createResume} className="space-y-3 px-4 pb-4">
-              <div>
-                <label className="label" htmlFor="new-name">
-                  Name
-                </label>
-                <input id="new-name" name="name" required maxLength={80} className="input" placeholder="e.g. QA lead version" />
-              </div>
-              <div>
-                <label className="label" htmlFor="new-role">
-                  Role it&apos;s aimed at <span className="font-normal text-ink-soft">(optional)</span>
-                </label>
-                <input id="new-role" name="targetRole" maxLength={120} list="role-list-new" className="input" placeholder="e.g. Customer Success Manager" />
-                <RoleList id="role-list-new" roles={roleSuggestions} />
-              </div>
-              <div>
-                <label className="label" htmlFor="new-from">
-                  Start from
-                </label>
-                <select id="new-from" name="from" defaultValue={currentId} className="input">
-                  {resumes.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      A copy of {r.name}
-                    </option>
-                  ))}
-                  <option value="blank">A blank resume</option>
-                </select>
-              </div>
-              <SubmitButton className="btn w-full" pendingText="Creating…">
-                Create resume
-              </SubmitButton>
-            </form>
-          </details>
+          <Link
+            href={`/resume/new?from=${currentId}`}
+            className="flex h-full min-h-[76px] items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-paper p-4 font-semibold text-ink-soft transition-colors hover:border-ink-soft hover:text-ink"
+          >
+            <Plus size={18} aria-hidden /> New resume
+          </Link>
         </li>
       </ul>
     </section>

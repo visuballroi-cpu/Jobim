@@ -105,7 +105,6 @@ export default async function ResumePage({ searchParams }: PageProps<"/resume">)
       <ResumeSwitcher
         resumes={all.map((r) => ({ id: r.id, name: r.name, targetRole: r.targetRole, primary: r.primary, score: r.quality?.score ?? null }))}
         currentId={current.id}
-        roleSuggestions={roleSuggestions}
       />
 
       <section className="card space-y-4" aria-labelledby="current">

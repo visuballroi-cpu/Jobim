@@ -94,3 +94,17 @@ export const ParseResultSchema = z.object({
   sourceLanguage: z.string().describe("ISO code of the uploaded resume's language"),
 });
 export type ParseResult = z.infer<typeof ParseResultSchema>;
+
+/** Job titles the owner's real experience fits, for searching. */
+export const RoleSuggestionSchema = z.object({
+  roles: z
+    .array(
+      z.object({
+        title: z.string().describe("The job title in English, as it appears on job boards"),
+        titleHe: z.string().describe("The same title as Israeli job boards write it in Hebrew"),
+        why: z.string().describe("One short sentence tying it to specific experience in the resume"),
+      }),
+    )
+    .describe("6 to 8 titles, closest fit first. Do not repeat titles the owner already searches for."),
+});
+export type RoleSuggestion = z.infer<typeof RoleSuggestionSchema>;

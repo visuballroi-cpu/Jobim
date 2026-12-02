@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { Check } from "lucide-react";
 import { savePreferences, type PrefsState } from "./actions";
+import { RolesEditor } from "./roles-editor";
+import Link from "next/link";
 
 type Profile = {
   target_roles?: string[] | null;
@@ -22,7 +24,7 @@ function Chip({ name, value, label, checked }: { name: string; value: string; la
   return (
     <label className="cursor-pointer">
       <input type="checkbox" name={name} value={value} defaultChecked={checked} className="peer sr-only" />
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3.5 py-1.5 text-sm font-semibold text-ink-soft transition-colors peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink [&>svg]:hidden peer-checked:[&>svg]:block">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3.5 py-1.5 text-sm font-semibold text-ink-soft transition-colors peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink [&>svg]:hidden peer-checked:[&>svg]:block">
         <Check size={14} strokeWidth={3} aria-hidden />
         {label}
       </span>
@@ -34,18 +36,10 @@ export function PreferencesForm({ profile }: { profile: Profile }) {
   const [state, action, pending] = useActionState<PrefsState, FormData>(savePreferences, {});
   return (
     <form action={action} className="grid gap-5 sm:grid-cols-2">
-      <label className="space-y-1.5 sm:col-span-2">
+      <div className="space-y-1.5 sm:col-span-2">
         <span className="label">Target roles</span>
-        <input
-          name="target_roles"
-          className="input"
-          defaultValue={profile?.target_roles?.join(", ")}
-          placeholder="Backend Developer, Full Stack Developer, מפתח Backend"
-        />
-        <span className="block text-xs text-ink-soft">
-          Separate with commas. The daily scan searches each one. Adding a Hebrew title finds more Hebrew postings.
-        </span>
-      </label>
+        <RolesEditor initial={profile?.target_roles ?? []} />
+      </div>
       <label className="space-y-1.5">
         <span className="label">Seniority</span>
         <select name="seniority" className="input" defaultValue={profile?.seniority ?? ""}>
@@ -103,10 +97,16 @@ export function PreferencesForm({ profile }: { profile: Profile }) {
           {pending ? "Saving…" : "Save preferences"}
         </button>
         {state.saved && !pending && (
-          <span className="inline-flex items-center gap-1 text-sm font-semibold">
-            <Check size={16} aria-hidden /> Saved
+          <span className="inline-flex flex-wrap items-center gap-3 text-sm font-semibold">
+            <span className="inline-flex items-center gap-1">
+              <Check size={16} aria-hidden /> Saved
+            </span>
+            <Link href="/jobs" className="text-brand underline-offset-4 hover:underline">
+              Go to Jobs and scan
+            </Link>
           </span>
         )}
+        {state.error && !pending && <span className="rounded-md bg-miss/50 px-3 py-1.5 text-sm">{state.error}</span>}
       </div>
     </form>
   );

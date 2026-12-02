@@ -5,7 +5,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { anthropic, MODELS } from "@/lib/ai/models";
 import { aiModeFor, extractJson } from "@/lib/ai/mode";
 import { geminiJson } from "@/lib/ai/gemini";
-import { CritiqueSchema, ParseResultSchema, RewriteSchema, type Critique, type ParseResult, type Rewrite } from "./schema";
+import { CritiqueSchema, ParseResultSchema, RewriteSchema, RoleSuggestionSchema, type Critique, type ParseResult, type Rewrite, type RoleSuggestion } from "./schema";
 import type { ZodType } from "zod/v4";
 
 export async function fileToText(file: File): Promise<string> {
@@ -177,5 +177,45 @@ export async function rewriteLines(resumeText: string, items: RewriteRequest[], 
     output_config: { format: zodOutputFormat(RewriteSchema) },
   });
   if (!msg.parsed_output) throw new Error("Model did not return valid rewrites");
+  return msg.parsed_output;
+}
+
+/* ---------- Similar roles to search for ---------- */
+
+const ROLES_SYSTEM = `You suggest job titles to search for in Israel, based only on the experience in a resume.
+
+HONESTY RULES — these override everything else:
+- Suggest only roles the experience in the resume genuinely qualifies the owner for today. No stretch roles that need skills the resume doesn't show.
+- Keep the seniority the resume supports: don't jump from team lead to director.
+- Each "why" must point to something specific that is actually in the resume.`;
+
+function rolesBody(resumeText: string, current: string[]) {
+  return `<resume>
+${resumeText}
+</resume>
+
+The owner already searches for: ${current.length ? current.join(", ") : "nothing yet"}.
+Suggest adjacent titles that would find more relevant postings, including common alternative names for the same job.`;
+}
+
+export async function suggestRoles(resumeText: string, current: string[]): Promise<RoleSuggestion> {
+  const mode = aiModeFor("rewrite");
+  if (mode === "gemini") {
+    const schema = JSON.stringify(z.toJSONSchema(RoleSuggestionSchema), null, 1);
+    return geminiJson(
+      `${ROLES_SYSTEM}\n\nReturn ONLY one JSON object inside a single \`\`\`json code block, matching this JSON Schema exactly:\n\n${schema}\n\n${rolesBody(resumeText, current)}`,
+      RoleSuggestionSchema,
+      "quick",
+    );
+  }
+  if (mode === "manual") throw new Error("Role suggestions need an AI key. Add GEMINI_API_KEY in Vercel.");
+  const msg = await anthropic().messages.parse({
+    model: MODELS.fast,
+    max_tokens: 1500,
+    system: ROLES_SYSTEM,
+    messages: [{ role: "user", content: rolesBody(resumeText, current) }],
+    output_config: { format: zodOutputFormat(RoleSuggestionSchema) },
+  });
+  if (!msg.parsed_output) throw new Error("Model did not return role suggestions");
   return msg.parsed_output;
 }

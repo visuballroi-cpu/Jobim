@@ -48,7 +48,7 @@ export async function importReview(_prev: { error?: string }, formData: FormData
   redirect(`/resume?id=${master.id}`);
 }
 
-const norm = (s: string) => s.replace(/^[•\-\s]+/, "").replace(/\s+/g, " ").trim().toLowerCase();
+const norm = (s?: string | null) => (s ?? "").replace(/^[•\-\s]+/, "").replace(/\s+/g, " ").trim().toLowerCase();
 
 /** Item ids are "b<index>" for bullet rewrites and "i<index>" for review issues. */
 function withoutItem(q: Critique, id: string): Critique {
@@ -208,7 +208,7 @@ function mergeRewrites(q: Critique, r: Rewrite, doc: ResumeDoc): Critique {
     } else if (it.id[0] === "i" && next.issues[n]) {
       const issue = next.issues[n];
       // Find the real line, so Apply can replace it even when the model paraphrased "original".
-      const original = matchLine(doc, issue.original, it.original, it.rewrite) || issue.original;
+      const original = matchLine(doc, issue.original ?? "", it.original ?? "", it.rewrite ?? "") || (issue.original ?? "");
       next.issues[n] = { ...issue, rewrite: it.rewrite, original };
     }
   }

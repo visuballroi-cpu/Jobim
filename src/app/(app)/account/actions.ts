@@ -4,13 +4,16 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { currentUser } from "@/lib/supabase/user";
 import { findCity } from "@/lib/geo/cities";
+import { loadResume } from "@/lib/resume/store";
+import { docToText } from "@/lib/resume/doc";
+import { suggestRoles } from "@/lib/resume/parse";
 
-export type PrefsState = { saved?: boolean };
+export type PrefsState = { saved?: boolean; error?: string };
 
 export async function savePreferences(_prev: PrefsState, formData: FormData): Promise<PrefsState> {
   const supabase = await createClient();
   const user = await currentUser(supabase);
-  if (!user) return {};
+  if (!user) return { error: "Your session expired. Log in again." };
   const list = (k: string) =>
     String(formData.get(k) ?? "")
       .split(",")
@@ -22,7 +25,7 @@ export async function savePreferences(_prev: PrefsState, formData: FormData): Pr
   };
   const homeCity = String(formData.get("home_city") ?? "").trim();
   const city = findCity(homeCity);
-  await supabase.from("profiles").upsert(
+  const { error } = await supabase.from("profiles").upsert(
     {
       user_id: user.id,
       home_lat: city?.lat ?? null,
@@ -40,6 +43,28 @@ export async function savePreferences(_prev: PrefsState, formData: FormData): Pr
     },
     { onConflict: "user_id" },
   );
+  if (error) {
+    console.error(`[prefs] save failed: ${error.message}`);
+    return { error: `Couldn't save: ${error.message}` };
+  }
   revalidatePath("/account");
+  revalidatePath("/jobs");
   return { saved: true };
+}
+
+export type RolesState = { error?: string; roles?: { title: string; titleHe: string; why: string }[] };
+
+/** Titles similar to what the user's resume shows, to search for as well. */
+export async function suggestRolesAction(current: string[]): Promise<RolesState> {
+  const supabase = await createClient();
+  const { current: resume } = await loadResume(supabase);
+  if (!resume) return { error: "Add your resume first, so suggestions are based on your real experience." };
+  try {
+    const r = await suggestRoles(docToText(resume.doc), current);
+    const have = new Set(current.map((c) => c.toLowerCase()));
+    return { roles: r.roles.filter((x) => !have.has(x.title.toLowerCase())) };
+  } catch (e) {
+    console.error(`[roles] failed: ${(e as Error).message}`);
+    return { error: (e as Error).message };
+  }
 }

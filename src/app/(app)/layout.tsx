@@ -4,13 +4,12 @@ import { LogOut } from "lucide-react";
 import { AppNav } from "@/components/app-sidebar";
 import { Logo } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
+import { SubmitButton } from "@/components/submit-button";
 
 async function UserBlock() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const email = user?.email ?? "";
+  const { data } = await supabase.auth.getClaims();
+  const email = (data?.claims?.email as string | undefined) ?? "";
   return (
     <div className="flex items-center gap-3 border-t border-line pt-4">
       <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink font-display text-sm font-bold uppercase text-white">
@@ -20,9 +19,9 @@ async function UserBlock() {
         {email}
       </Link>
       <form action="/auth/signout" method="post">
-        <button aria-label="Log out" title="Log out" className="rounded-md p-2 text-ink-soft hover:bg-wash hover:text-ink">
+        <SubmitButton ariaLabel="Log out" pendingText="" className="rounded-md p-2 text-ink-soft hover:bg-wash hover:text-ink">
           <LogOut size={18} aria-hidden />
-        </button>
+        </SubmitButton>
       </form>
     </div>
   );
@@ -50,9 +49,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             <Logo className="text-xl" />
           </Link>
           <form action="/auth/signout" method="post">
-            <button aria-label="Log out" className="rounded-md p-2 text-ink-soft">
+            <SubmitButton ariaLabel="Log out" pendingText="" className="rounded-md p-2 text-ink-soft">
               <LogOut size={18} aria-hidden />
-            </button>
+            </SubmitButton>
           </form>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 sm:px-8 md:pb-12 md:pt-10">{children}</main>

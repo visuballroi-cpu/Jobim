@@ -1,7 +1,7 @@
-import { Bookmark, BookmarkCheck, Clock, ExternalLink, Globe, MapPin } from "lucide-react";
+import { Clock, ExternalLink, Globe, MapPin } from "lucide-react";
+import { SaveJobButton } from "@/components/save-job-button";
 import { CompanyAvatar, ScoreRing } from "@/components/ui";
 import { timeAgo, type FeedRow } from "@/lib/jobs/feed";
-import { saveJob } from "@/app/(app)/jobs/actions";
 
 const SOURCE_LABEL: Record<string, string> = { linkedin: "LinkedIn", drushim: "Drushim", manual: "Added by you" };
 const MODE_LABEL: Record<string, string> = { onsite: "Onsite", hybrid: "Hybrid", remote: "Remote" };
@@ -75,18 +75,7 @@ export function JobCard({ row, saved, compact = false }: { row: FeedRow; saved: 
           )}
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            {saved ? (
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-have/50 px-3 py-1.5 text-sm font-semibold">
-                <BookmarkCheck size={16} aria-hidden /> Saved
-              </span>
-            ) : (
-              <form action={saveJob}>
-                <input type="hidden" name="jobId" value={job.id} />
-                <button className="btn py-1.5">
-                  <Bookmark size={16} aria-hidden /> Save
-                </button>
-              </form>
-            )}
+            <SaveJobButton jobId={job.id} saved={saved} />
             {job.url && (
               <a href={job.url} target="_blank" rel="noreferrer" className="btn-quiet py-1.5">
                 View posting <ExternalLink size={14} aria-hidden />

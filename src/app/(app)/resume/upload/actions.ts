@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/user";
 import { aiMode } from "@/lib/ai/mode";
 import { buildParsePrompt, fileToText, parseResume, readPastedParse } from "@/lib/resume/parse";
 import type { ParseResult } from "@/lib/resume/schema";
@@ -14,9 +15,7 @@ export type UploadState = {
 
 async function requireUser() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
   if (!user) redirect("/login");
   return { supabase, user };
 }

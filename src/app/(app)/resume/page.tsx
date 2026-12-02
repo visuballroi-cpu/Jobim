@@ -4,6 +4,7 @@ import { EmptyState, PageHeader, ScoreRing } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import type { Critique } from "@/lib/resume/schema";
 import { addFact, saveFacts } from "./actions";
+import { SubmitButton } from "@/components/submit-button";
 
 // Per-user page: always rendered on request.
 export const instant = false;
@@ -177,7 +178,7 @@ export default async function ResumePage() {
               </tbody>
             </table>
           </div>
-          <button className="btn">Save changes</button>
+          <SubmitButton pendingText="Saving…">Save changes</SubmitButton>
         </form>
 
         <form action={addFact} className="flex flex-wrap items-end gap-2 border-t border-line pt-4">
@@ -196,7 +197,7 @@ export default async function ResumePage() {
             <option value="working">Working knowledge</option>
             <option value="expert">Expert</option>
           </select>
-          <button className="btn-quiet">Add fact</button>
+          <SubmitButton className="btn-quiet" pendingText="Adding…">Add fact</SubmitButton>
         </form>
       </section>
     </div>

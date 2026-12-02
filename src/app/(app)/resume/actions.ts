@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/user";
 
 const LEVELS = new Set(["familiar", "working", "expert"]);
 const KINDS = new Set(["skill", "tool", "experience", "education", "certification", "language", "achievement", "project"]);
@@ -27,9 +28,7 @@ export async function saveFacts(formData: FormData) {
 /** A fact the user adds by hand is verified by definition — it comes from them, not the AI. */
 export async function addFact(formData: FormData) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
   const label = String(formData.get("label") ?? "").trim();
   const kind = String(formData.get("kind") ?? "skill");
   const level = String(formData.get("level") ?? "");

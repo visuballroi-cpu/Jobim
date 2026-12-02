@@ -2,15 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/user";
 import { findCity } from "@/lib/geo/cities";
 
 export type PrefsState = { saved?: boolean };
 
 export async function savePreferences(_prev: PrefsState, formData: FormData): Promise<PrefsState> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
   if (!user) return {};
   const list = (k: string) =>
     String(formData.get(k) ?? "")

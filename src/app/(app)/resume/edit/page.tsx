@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/user";
 import { emptyDoc, toDoc } from "@/lib/resume/doc";
 import { TERMS } from "@/lib/match/terms";
 import { PageHeader } from "@/components/ui";
@@ -17,11 +18,9 @@ const SOFT_SKILLS = [
 
 export default async function EditResumePage() {
   const supabase = await createClient();
-  const [{ data: master }, {
-    data: { user },
-  }] = await Promise.all([
+  const [{ data: master }, user] = await Promise.all([
     supabase.from("resumes").select("data").eq("kind", "master").order("created_at", { ascending: false }).limit(1).maybeSingle(),
-    supabase.auth.getUser(),
+    currentUser(supabase),
   ]);
   const doc = master ? toDoc(master.data) : emptyDoc();
   if (!master && user?.email) doc.basics.email = user.email;

@@ -1,6 +1,8 @@
 import { KeyRound, LogOut, Search, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/user";
 import { PageHeader } from "@/components/ui";
+import { SubmitButton } from "@/components/submit-button";
 import { ChangePassword } from "./change-password";
 import { PreferencesForm } from "./preferences-form";
 
@@ -9,12 +11,7 @@ export const instant = false;
 
 export default async function AccountPage() {
   const supabase = await createClient();
-  const [
-    {
-      data: { user },
-    },
-    { data: profile },
-  ] = await Promise.all([supabase.auth.getUser(), supabase.from("profiles").select("*").maybeSingle()]);
+  const [user, { data: profile }] = await Promise.all([currentUser(supabase), supabase.from("profiles").select("*").maybeSingle()]);
 
   return (
     <div className="space-y-8">
@@ -41,9 +38,9 @@ export default async function AccountPage() {
         <ChangePassword />
         <div className="border-t border-line pt-5">
           <form action="/auth/signout" method="post">
-            <button className="btn-quiet">
+            <SubmitButton className="btn-quiet" pendingText="Logging out…">
               <LogOut size={16} aria-hidden /> Log out
-            </button>
+            </SubmitButton>
           </form>
         </div>
       </section>

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/user";
 import { ResumeDocSchema, roleYears, toDoc, type ResumeDoc } from "@/lib/resume/doc";
 
 export type SaveState = { ok?: boolean; error?: string; savedAt?: number };
@@ -12,9 +13,7 @@ export type SaveState = { ok?: boolean; error?: string; savedAt?: number };
  */
 export async function saveResumeDoc(json: string): Promise<SaveState> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser(supabase);
   if (!user) return { error: "Your session expired. Log in again." };
 
   let doc: ResumeDoc;

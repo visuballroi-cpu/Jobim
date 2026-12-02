@@ -1,12 +1,15 @@
 /**
  * "api"    — the server calls Claude directly (ANTHROPIC_API_KEY is set).
- * "manual" — no API key: the app hands the user a ready prompt to run in their own Claude
+ * "gemini" — the server calls Google Gemini on its free tier (GEMINI_API_KEY is set).
+ * "manual" — no key: the app hands the user a ready prompt to run in their own Claude
  *            subscription and reads the pasted answer back. Same prompts, same validation.
  */
-export type AiMode = "api" | "manual";
+export type AiMode = "api" | "gemini" | "manual";
 
 export function aiMode(): AiMode {
-  return process.env.ANTHROPIC_API_KEY ? "api" : "manual";
+  if (process.env.ANTHROPIC_API_KEY) return "api";
+  if (process.env.GEMINI_API_KEY) return "gemini";
+  return "manual";
 }
 
 /** Pulls the JSON object out of a pasted model answer (tolerates ```json fences and surrounding prose). */

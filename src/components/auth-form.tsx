@@ -78,7 +78,7 @@ export function AuthForm({ mode, notice }: { mode: Mode; notice?: string }) {
     }
     if (data.session) {
       // Email confirmation is off — the user is signed in right away.
-      router.replace("/onboarding");
+      router.replace("/dashboard");
       router.refresh();
       return;
     }

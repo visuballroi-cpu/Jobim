@@ -1,0 +1,186 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import type { Critique } from "@/lib/resume/schema";
+import { addFact, saveFacts } from "./actions";
+
+// Per-user page: always rendered on request.
+export const instant = false;
+
+const KIND_LABEL: Record<string, string> = {
+  skill: "Skill",
+  tool: "Tool",
+  experience: "Experience",
+  education: "Education",
+  certification: "Certification",
+  language: "Language",
+  achievement: "Achievement",
+  project: "Project",
+};
+const SEVERITY: Record<string, { cls: string; label: string }> = {
+  high: { cls: "bg-miss", label: "Important" },
+  medium: { cls: "bg-close", label: "Worth fixing" },
+  low: { cls: "bg-wash", label: "Minor" },
+};
+
+export default async function ResumePage() {
+  const supabase = await createClient();
+  const [{ data: master }, { data: facts }] = await Promise.all([
+    supabase.from("resumes").select("data, quality, created_at").eq("kind", "master").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("facts").select("*").order("kind").order("label"),
+  ]);
+
+  if (!master) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold">My resume</h1>
+        <div className="card max-w-2xl space-y-4">
+          <h2 className="text-xl font-bold">You haven&apos;t added a resume yet</h2>
+          <p className="text-ink-soft">
+            Upload your resume and Jobim will review it, suggest concrete fixes, and list your skills and experience for
+            you to confirm. Match scores get much more accurate once your facts are confirmed.
+          </p>
+          <Link href="/resume/upload" className="btn">
+            Upload resume
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const critique = master.quality as Critique | null;
+  const unconfirmed = (facts ?? []).filter((f) => !f.verified).length;
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="text-3xl font-bold">My resume</h1>
+        <Link href="/resume/upload" className="btn-quiet">
+          Upload a new version
+        </Link>
+      </div>
+
+      <section className="card space-y-5" aria-labelledby="review">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h2 id="review" className="text-xl font-bold">
+              Resume review
+            </h2>
+            <p className="text-sm text-ink-soft">Suggestions use only what&apos;s already in your resume.</p>
+          </div>
+          <p className="text-right">
+            <span className="font-display text-4xl font-extrabold">{critique?.score ?? "—"}</span>
+            <span className="text-ink-soft">/100</span>
+          </p>
+        </div>
+        {critique && (
+          <>
+            {critique.strengths.length > 0 && (
+              <div>
+                <h3 className="font-semibold">What works</h3>
+                <ul className="mt-1 list-disc space-y-1 ps-5 text-sm">
+                  {critique.strengths.map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {critique.issues.length > 0 && (
+              <div>
+                <h3 className="font-semibold">What to improve</h3>
+                <ul className="mt-2 space-y-2">
+                  {critique.issues.map((i, n) => (
+                    <li key={n} className="rounded-lg border border-line p-3 text-sm">
+                      <span className={`me-2 rounded px-2 py-0.5 text-xs font-semibold ${SEVERITY[i.severity]?.cls}`}>
+                        {SEVERITY[i.severity]?.label ?? i.severity}
+                      </span>
+                      <b>{i.area}:</b> {i.problem}
+                      <p className="mt-1 text-ink-soft">Fix: {i.suggestion}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <section className="card space-y-4" aria-labelledby="facts">
+        <div>
+          <h2 id="facts" className="text-xl font-bold">
+            Your facts
+          </h2>
+          <p className="text-sm text-ink-soft">
+            Tick only what&apos;s true and set your real level. Matching and tailoring use confirmed facts only, and never
+            raise a level or add years.
+            {unconfirmed > 0 && ` ${unconfirmed} still to confirm.`}
+          </p>
+        </div>
+        <form action={saveFacts} className="space-y-3">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-ink-soft">
+                <tr>
+                  <th className="p-2 font-semibold">True</th>
+                  <th className="p-2 font-semibold">Type</th>
+                  <th className="p-2 font-semibold">Fact</th>
+                  <th className="p-2 font-semibold">Your level</th>
+                  <th className="p-2 font-semibold">Where it&apos;s from</th>
+                  <th className="p-2 font-semibold">Remove</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(facts ?? []).map((f) => (
+                  <tr key={f.id} className="border-t border-line">
+                    <td className="p-2">
+                      <input type="hidden" name="id" value={f.id} />
+                      <input type="checkbox" name={`verified:${f.id}`} defaultChecked={f.verified} aria-label={`${f.label} is true`} />
+                    </td>
+                    <td className="p-2 text-ink-soft">{KIND_LABEL[f.kind] ?? f.kind}</td>
+                    <td className="p-2 font-medium">
+                      {f.label}
+                      {f.years ? <span className="text-ink-soft">, {f.years} yrs</span> : null}
+                    </td>
+                    <td className="p-2">
+                      {["skill", "tool", "language"].includes(f.kind) && (
+                        <select name={`level:${f.id}`} defaultValue={f.level ?? ""} className="input py-1" aria-label={`Level in ${f.label}`}>
+                          <option value="">Not set</option>
+                          <option value="familiar">Familiar</option>
+                          <option value="working">Working knowledge</option>
+                          <option value="expert">Expert</option>
+                        </select>
+                      )}
+                    </td>
+                    <td className="p-2 text-xs text-ink-soft">{f.details?.evidence ?? (f.source === "user" ? "Added by you" : "")}</td>
+                    <td className="p-2">
+                      <input type="checkbox" name={`delete:${f.id}`} aria-label={`Remove ${f.label}`} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button className="btn">Save changes</button>
+        </form>
+
+        <form action={addFact} className="flex flex-wrap items-end gap-2 border-t border-line pt-4">
+          <p className="w-full font-semibold">Add something your resume is missing</p>
+          <select name="kind" className="input w-auto" aria-label="Type">
+            {Object.entries(KIND_LABEL).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+          <input name="label" required placeholder="e.g. Docker" className="input w-48" aria-label="Fact" />
+          <select name="level" className="input w-auto" aria-label="Level">
+            <option value="">Level (optional)</option>
+            <option value="familiar">Familiar</option>
+            <option value="working">Working knowledge</option>
+            <option value="expert">Expert</option>
+          </select>
+          <button className="btn-quiet">Add fact</button>
+        </form>
+      </section>
+    </div>
+  );
+}

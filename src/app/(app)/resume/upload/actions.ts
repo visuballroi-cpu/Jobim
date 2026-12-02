@@ -86,7 +86,7 @@ export async function uploadResume(_prev: UploadState, formData: FormData): Prom
   }
   const err = await saveParsed(filePath, parsed);
   if (err) return { error: err };
-  redirect("/profile");
+  redirect("/resume");
 }
 
 export type ImportState = { error?: string };
@@ -107,5 +107,5 @@ export async function importParsed(_prev: ImportState, formData: FormData): Prom
   }
   const err = await saveParsed(filePath, parsed);
   if (err) return { error: err };
-  redirect("/profile");
+  redirect("/resume");
 }

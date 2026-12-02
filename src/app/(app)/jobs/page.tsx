@@ -187,8 +187,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   rows = rows.slice(0, 200);
 
   return (
-    <main className="w-full flex-1 bg-wash">
-      <div className="mx-auto max-w-6xl space-y-6 px-5 py-10">
+    <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">Jobs for you</h1>
@@ -208,11 +207,11 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
 
         {(!matchProfile.targetRoles.length || !hasHome || usingUnverified) && (
           <div className="rounded-lg border border-line bg-close/40 px-4 py-3 text-sm">
-            {!matchProfile.targetRoles.length && <p>Add your target roles on your profile, so Jobim knows which jobs to scan for.</p>}
-            {!hasHome && <p>Add your home city on your profile to sort jobs by distance.</p>}
-            {usingUnverified && <p>Scores use facts you haven&apos;t confirmed yet. Confirm them on your profile for accurate matches.</p>}{" "}
-            <Link href="/profile" className="font-semibold underline underline-offset-4">
-              Go to profile
+            {!matchProfile.targetRoles.length && <p>Add your target roles in My account, so Jobim knows which jobs to scan for.</p>}
+            {!hasHome && <p>Add your home city in My account to sort jobs by distance.</p>}
+            {usingUnverified && <p>Scores use facts you haven&apos;t confirmed yet. Confirm them on <Link href="/resume" className="underline">My resume</Link> for accurate matches.</p>}{" "}
+            <Link href="/account" className="font-semibold underline underline-offset-4">
+              Open settings
             </Link>
           </div>
         )}
@@ -273,7 +272,6 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
             ))}
           </div>
         )}
-      </div>
-    </main>
+    </div>
   );
 }

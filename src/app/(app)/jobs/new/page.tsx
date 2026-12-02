@@ -6,8 +6,7 @@ import { addJob, type AddJobState } from "../actions";
 export default function NewJobPage() {
   const [state, action, pending] = useActionState<AddJobState, FormData>(addJob, {});
   return (
-    <main className="w-full flex-1 bg-wash px-5 py-10">
-      <div className="mx-auto max-w-2xl card space-y-5">
+    <div className="max-w-2xl card space-y-5">
         <div>
           <h1 className="text-2xl font-bold">Add a job yourself</h1>
           <p className="text-sm text-ink-soft">
@@ -46,7 +45,6 @@ export default function NewJobPage() {
             </button>
           </div>
         </form>
-      </div>
-    </main>
+    </div>
   );
 }

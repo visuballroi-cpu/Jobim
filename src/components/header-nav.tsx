@@ -21,18 +21,12 @@ export async function HeaderNav() {
   }
 
   return (
-    <nav className="flex items-center gap-1 text-sm font-semibold">
-      <Link href="/dashboard" className="rounded-md px-3 py-2 hover:bg-wash">
-        Dashboard
-      </Link>
-      <Link href="/jobs" className="rounded-md px-3 py-2 hover:bg-wash">
-        Jobs
-      </Link>
-      <Link href="/profile" className="rounded-md px-3 py-2 hover:bg-wash">
-        Profile &amp; resume
+    <nav className="flex items-center gap-3 text-sm">
+      <Link href="/account" className="hidden text-ink-soft hover:text-ink sm:inline">
+        {user.email}
       </Link>
       <form action="/auth/signout" method="post">
-        <button className="rounded-md px-3 py-2 text-ink-soft hover:bg-wash hover:text-ink">Log out</button>
+        <button className="btn-quiet py-1.5">Log out</button>
       </form>
     </nav>
   );

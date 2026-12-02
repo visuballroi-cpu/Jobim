@@ -8,8 +8,7 @@ export default function OnboardingPage() {
   const [state, action, pending] = useActionState<UploadState, FormData>(uploadResume, {});
 
   return (
-    <main className="w-full flex-1 bg-wash px-5 py-12">
-      <div className="mx-auto max-w-lg card space-y-5">
+    <div className="max-w-2xl card space-y-5">
         <h1 className="text-2xl font-bold">Upload your resume</h1>
 
         {state.manual ? (
@@ -48,7 +47,6 @@ export default function OnboardingPage() {
             </form>
           </>
         )}
-      </div>
-    </main>
+    </div>
   );
 }

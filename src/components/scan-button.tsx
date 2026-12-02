@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { scanNow, type ScanState } from "@/app/jobs/actions";
+import { scanNow, type ScanState } from "@/app/(app)/jobs/actions";
 
 export function ScanButton() {
   const [state, action, pending] = useActionState<ScanState>(scanNow, {});

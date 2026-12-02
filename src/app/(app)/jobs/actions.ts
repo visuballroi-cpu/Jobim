@@ -39,6 +39,30 @@ export async function scanNow(_prev: ScanState): Promise<ScanState> {
   }
 }
 
+/** Search the job boards for one title right now, without changing the saved target roles. */
+export async function searchBoards(_prev: ScanState, formData: FormData): Promise<ScanState> {
+  await requireUser();
+  const q = String(formData.get("q") ?? "").trim().slice(0, 80);
+  if (q.length < 2) return { error: "Type a job title to search for." };
+  // Cost guard: the same title at most once every 30 minutes, across everyone.
+  const admin = createAdminClient();
+  const { data: recent } = await admin
+    .from("scan_runs")
+    .select("started_at")
+    .contains("queries", [q])
+    .gte("started_at", new Date(Date.now() - 30 * 60 * 1000).toISOString())
+    .limit(1);
+  if (recent?.length) return { message: `"${q}" was searched a few minutes ago. Results appear here as they arrive; refresh in a minute.` };
+  try {
+    const result = await startScan([q], appOrigin());
+    console.info(`[scan] search "${q}": ${result.started} source(s) started`);
+    if (!result.started) return { error: result.reason ?? "The search couldn't start. Try again in a few minutes." };
+    return { message: `Searching LinkedIn and Drushim for "${q}". New jobs appear here in 2–5 minutes; refresh to see them.` };
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+}
+
 export async function saveJob(formData: FormData) {
   const { supabase, user } = await requireUser();
   const jobId = String(formData.get("jobId"));

@@ -15,8 +15,10 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await importRun(source, run.id, run.defaultDatasetId, payload.eventType === "ACTOR.RUN.SUCCEEDED");
+    console.info(`[import] ${source} ${payload.eventType}: ${JSON.stringify(result)}`);
     return NextResponse.json({ ok: true, ...result });
   } catch (e) {
+    console.error(`[import] ${source} failed: ${(e as Error).message}`);
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
   }
 }

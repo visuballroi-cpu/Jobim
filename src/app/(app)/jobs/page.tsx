@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadFeed, timeAgo, type FeedRow } from "@/lib/jobs/feed";
 import { JobCard } from "@/components/job-card";
 import { ScanButton } from "@/components/scan-button";
+import { BoardSearch } from "@/components/board-search";
 import { EmptyState, PageHeader } from "@/components/ui";
 
 // Per-user page: always rendered on request.
@@ -109,7 +110,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
       <form className="grid grid-cols-2 items-center gap-2 rounded-2xl border border-line bg-paper p-3 sm:flex sm:flex-wrap">
         <label className="relative col-span-2 w-full">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden />
-          <input name="q" defaultValue={f.q} placeholder="Search title, company or skill" aria-label="Search" className="input py-2 ps-9" />
+          <input name="q" defaultValue={f.q} placeholder="Search jobs, e.g. Customer Success Manager" aria-label="Search" className="input py-2 ps-9" />
         </label>
         <Select name="sort" label="Sort" value={f.sort} options={[["smart", "Nearest, then best match"], ["match", "Best match"], ["newest", "Newest"]]} />
         <Select name="km" label="Distance" value={f.km} options={[["any", "Any distance"], ["15", "Up to 15 km"], ["30", "Up to 30 km"], ["50", "Up to 50 km"]]} />
@@ -125,6 +126,8 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
           </Link>
         )}
       </form>
+
+      {f.q.trim().length >= 2 && <BoardSearch key={f.q} q={f.q.trim()} found={rows.length} />}
 
       <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft">
         <span>

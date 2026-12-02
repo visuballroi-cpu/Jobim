@@ -77,7 +77,7 @@ export async function importRun(sourceId: string, runId: string, datasetId: stri
 
   if (!succeeded) {
     await db.from("scan_runs").update({ status: "failed", error: "Apify run failed or timed out", finished_at: new Date().toISOString() }).eq("apify_run_id", runId);
-    return { saved: 0 };
+    return { saved: 0, items: 0 };
   }
 
   const res = await fetch(`${APIFY}/datasets/${datasetId}/items?clean=true&format=json&token=${token()}`);
@@ -85,6 +85,7 @@ export async function importRun(sourceId: string, runId: string, datasetId: stri
   const items = (await res.json()) as Record<string, unknown>[];
 
   const rows = items.map((it) => source.map(it)).filter((r): r is JobRow => !!r);
+  console.info(`[import] ${sourceId}: ${items.length} items, ${rows.length} usable`);
   // De-duplicate within the batch on the conflict key.
   const unique = [...new Map(rows.map((r) => [`${r.source}:${r.external_id}`, r])).values()];
 
@@ -101,5 +102,5 @@ export async function importRun(sourceId: string, runId: string, datasetId: stri
     .from("scan_runs")
     .update({ status: "succeeded", items_found: items.length, jobs_saved: saved, finished_at: new Date().toISOString() })
     .eq("apify_run_id", runId);
-  return { saved };
+  return { saved, items: items.length };
 }

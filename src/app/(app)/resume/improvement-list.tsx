@@ -27,6 +27,7 @@ function ItemCard({
   onNote,
   onText,
   onAutoFix,
+  onRewriteOne,
   fixing,
 }: {
   item: Item;
@@ -35,6 +36,7 @@ function ItemCard({
   onNote: (v: string) => void;
   onText: (v: string) => void;
   onAutoFix: () => void;
+  onRewriteOne: () => void;
   fixing: boolean;
 }) {
   const [text, setText] = useState(item.suggestion);
@@ -103,8 +105,19 @@ function ItemCard({
               className="input text-sm"
               placeholder="e.g. I led a team of 4 and cut release time by 30%. Keep it short."
             />
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={onRewriteOne} disabled={!note.trim() || fixing} className="btn py-1.5">
+                {fixing ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Sparkles size={16} aria-hidden />}
+                {fixing ? "Rewriting…" : "Rewrite this line"}
+              </button>
+              <span className="text-sm text-ink-soft">Jobim writes a new version from your note. You check it, then apply.</span>
+            </div>
           </div>
         ) : null}
+
+        {canApply && hasPlaceholder(text) && (
+          <p className="text-sm text-ink-soft">To apply, replace the [blanks] in Suggested with your real details, or delete them.</p>
+        )}
 
         {state.error && (
           <p role="alert" className="rounded-md bg-miss/50 px-3 py-2 text-sm">
@@ -182,6 +195,16 @@ export function ImprovementList({ items, resumeId, resumeName }: { items: Item[]
     });
   }
 
+  function rewriteOne(item: Item) {
+    setFixingId(item.id);
+    start(async () => {
+      const r = await rewriteWithNotes(resumeId, [{ id: item.id, note: notes[item.id] ?? "", current: texts[item.id] ?? item.suggestion }]);
+      setResult(r);
+      if (r.done) setNotes((n) => ({ ...n, [item.id]: "" }));
+      setFixingId(null);
+    });
+  }
+
   function rewrite() {
     start(async () => {
       const r = await rewriteWithNotes(resumeId, noted.map((i) => ({ id: i.id, note: notes[i.id], current: texts[i.id] ?? i.suggestion })));
@@ -214,6 +237,7 @@ export function ImprovementList({ items, resumeId, resumeName }: { items: Item[]
             onNote={(v) => setNotes((n) => ({ ...n, [item.id]: v }))}
             onText={(v) => setTexts((t) => ({ ...t, [item.id]: v }))}
             onAutoFix={() => autoFix(item)}
+            onRewriteOne={() => rewriteOne(item)}
             fixing={pending && fixingId === item.id}
           />
         ))}

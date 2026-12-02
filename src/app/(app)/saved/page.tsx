@@ -21,7 +21,7 @@ export default async function SavedPage() {
     <div className="space-y-6">
       <PageHeader
         title="Saved jobs"
-        description="Every job you saved and where it stands. Change a status and the card moves to its column."
+        description="Every job you saved and where it stands. Drag a card to another column, or pick the exact stage from its menu."
         actions={
           <Link href="/jobs/new" className="btn-quiet">
             <Plus size={16} aria-hidden /> Add a job

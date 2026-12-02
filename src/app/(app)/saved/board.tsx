@@ -1,8 +1,8 @@
 "use client";
 
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import { Banknote, ExternalLink, MessagesSquare, X } from "lucide-react";
+import { Banknote, ExternalLink, GripVertical, MessagesSquare, X } from "lucide-react";
 import { CompanyAvatar } from "@/components/ui";
 import { removeSaved, updateStatus } from "./actions";
 import { STATUSES } from "./statuses";
@@ -14,12 +14,13 @@ export type App = {
   jobs: { title: string; company_name: string; location: string | null; url: string | null } | null;
 };
 
+// `drop` is the status a card gets when it's dragged into the column; the dropdown picks the exact stage.
 const COLUMNS = [
-  { id: "saved", label: "Saved", statuses: ["saved", "resume_ready"], accent: "bg-[#c9d7ff]" },
-  { id: "applied", label: "Applied", statuses: ["applied"], accent: "bg-close" },
-  { id: "interviewing", label: "Interviewing", statuses: ["screening", "technical_interview", "home_assignment", "final_interview"], accent: "bg-[#e3d2ff]" },
-  { id: "offer", label: "Offer", statuses: ["offer", "hired"], accent: "bg-have" },
-  { id: "closed", label: "Closed", statuses: ["rejected", "ghosted", "withdrew"], accent: "bg-line" },
+  { id: "saved", label: "Saved", statuses: ["saved", "resume_ready"], drop: "saved", accent: "bg-[#c9d7ff]" },
+  { id: "applied", label: "Applied", statuses: ["applied"], drop: "applied", accent: "bg-close" },
+  { id: "interviewing", label: "Interviewing", statuses: ["screening", "technical_interview", "home_assignment", "final_interview"], drop: "screening", accent: "bg-[#e3d2ff]" },
+  { id: "offer", label: "Offer", statuses: ["offer", "hired"], drop: "offer", accent: "bg-have" },
+  { id: "closed", label: "Closed", statuses: ["rejected", "ghosted", "withdrew"], drop: "rejected", accent: "bg-line" },
 ];
 
 type Change = { type: "status"; id: string; status: string } | { type: "remove"; id: string };
@@ -35,6 +36,8 @@ function ago(iso: string): string {
 /** Kanban of saved jobs. Changes apply on screen instantly; the server saves in the background. */
 export function SavedBoard({ apps }: { apps: App[] }) {
   const [, start] = useTransition();
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const [items, apply] = useOptimistic(apps, (state: App[], c: Change) =>
     c.type === "remove"
       ? state.filter((a) => a.id !== c.id)
@@ -66,7 +69,28 @@ export function SavedBoard({ apps }: { apps: App[] }) {
         {COLUMNS.map((col) => {
           const list = items.filter((a) => col.statuses.includes(a.status));
           return (
-            <section key={col.id} aria-labelledby={`col-${col.id}`} className="flex flex-col rounded-2xl bg-[#eceff5] p-2.5">
+            <section
+              key={col.id}
+              aria-labelledby={`col-${col.id}`}
+              onDragOver={(e) => {
+                if (!dragging) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                if (over !== col.id) setOver(col.id);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const id = e.dataTransfer.getData("text/plain") || dragging;
+                const card = items.find((x) => x.id === id);
+                if (card && !col.statuses.includes(card.status)) setStatus(card.id, col.drop);
+                setOver(null);
+                setDragging(null);
+              }}
+              className={`flex flex-col rounded-2xl p-2.5 transition-colors ${over === col.id ? "bg-brand-soft ring-2 ring-brand/40" : "bg-[#eceff5]"}`}
+            >
               <h2 id={`col-${col.id}`} className="flex items-center gap-2 px-1.5 pb-2.5 pt-1 text-sm font-bold">
                 <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${col.accent}`} />
                 {col.label}
@@ -74,8 +98,22 @@ export function SavedBoard({ apps }: { apps: App[] }) {
               </h2>
               <ul className="flex flex-1 flex-col gap-2">
                 {list.map((a) => (
-                  <li key={a.id} className="rounded-xl border border-line bg-paper p-3">
+                  <li
+                    key={a.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/plain", a.id);
+                      e.dataTransfer.effectAllowed = "move";
+                      setDragging(a.id);
+                    }}
+                    onDragEnd={() => {
+                      setDragging(null);
+                      setOver(null);
+                    }}
+                    className={`cursor-grab rounded-xl border border-line bg-paper p-3 active:cursor-grabbing ${dragging === a.id ? "opacity-40" : ""}`}
+                  >
                     <div className="flex items-start gap-2.5">
+                      <GripVertical size={14} className="mt-2.5 -ms-1 shrink-0 text-ink-soft/50" aria-hidden />
                       <CompanyAvatar name={a.jobs?.company_name ?? "?"} size="sm" />
                       <div className="min-w-0 flex-1">
                         <Link href={`/saved/${a.id}`} className="font-semibold leading-snug hover:text-brand" dir="auto">

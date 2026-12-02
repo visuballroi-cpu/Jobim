@@ -99,6 +99,28 @@ export async function applyEdit(_prev: ApplyState, formData: FormData): Promise<
   return {};
 }
 
+/** Save every ready suggestion at once. Ones with [placeholders] or no matching line are left for later. */
+export async function applyMany(resumeId: string, edits: { id: string; original: string; text: string }[]): Promise<{ applied: number; skipped: number; error?: string }> {
+  const { supabase, master } = await loadMaster(resumeId);
+  if (!master) return { applied: 0, skipped: edits.length, error: "Add your resume first." };
+  const doc = structuredClone(master.data);
+  const done = new Set<string>();
+  for (const e of edits) {
+    const text = e.text.trim();
+    if (!text || /\[[^\]]+\]/.test(text)) continue;
+    if (replaceText(doc, e.original, text)) done.add(e.id);
+  }
+  const q = master.quality;
+  const quality = q && {
+    ...q,
+    issues: q.issues.filter((_, i) => !done.has(`i${i}`)),
+    bullets: (q.bullets ?? []).filter((_, i) => !done.has(`b${i}`)),
+  };
+  if (done.size) await supabase.from("resumes").update({ data: doc, quality }).eq("id", master.id);
+  revalidatePath("/resume");
+  return { applied: done.size, skipped: edits.length - done.size };
+}
+
 export async function dismissItem(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
   const { supabase, master } = await loadMaster(rid(formData));

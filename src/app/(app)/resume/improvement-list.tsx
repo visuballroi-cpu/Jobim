@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
-import { Check, Loader2, MessageSquareText, Sparkles, X } from "lucide-react";
+import { Check, Loader2, MessageSquareText, Save, Sparkles, X } from "lucide-react";
 import { ManualAiStep } from "@/components/manual-ai-step";
-import { applyEdit, dismissItem, importRewrites, rewriteWithNotes, type NotesState } from "./review-actions";
+import { applyEdit, applyMany, dismissItem, importRewrites, rewriteWithNotes, type NotesState } from "./review-actions";
 
 export type Item = {
   id: string;
@@ -124,6 +124,18 @@ export function ImprovementList({ items, resumeId }: { items: Item[]; resumeId: 
   const [result, setResult] = useState<NotesState>({});
   const [pending, start] = useTransition();
   const noted = items.filter((i) => notes[i.id]?.trim());
+  const [saving, startSave] = useTransition();
+  const [saved, setSaved] = useState<{ applied: number; skipped: number; error?: string } | null>(null);
+  const textOf = (i: Item) => texts[i.id] ?? i.suggestion;
+  const ready = items.filter((i) => i.original && textOf(i).trim() && !hasPlaceholder(textOf(i)));
+  const blocked = items.filter((i) => i.original && hasPlaceholder(textOf(i))).length;
+
+  function saveAll() {
+    startSave(async () => {
+      setSaved(await applyMany(resumeId, ready.map((i) => ({ id: i.id, original: i.original, text: textOf(i) }))));
+      setTexts({});
+    });
+  }
 
   function rewrite() {
     start(async () => {
@@ -159,6 +171,25 @@ export function ImprovementList({ items, resumeId }: { items: Item[]; resumeId: 
           />
         ))}
       </ul>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-wash p-4">
+        <p className="text-sm text-ink-soft">
+          {ready.length
+            ? `Saves ${ready.length} suggestion${ready.length > 1 ? "s" : ""} to this resume, as they appear above.`
+            : "No suggestions ready to save."}
+          {blocked > 0 && ` ${blocked} with [blanks] stay here until you fill them in.`}
+        </p>
+        <button type="button" className="btn" disabled={!ready.length || saving} onClick={saveAll}>
+          {saving ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Save size={16} aria-hidden />}
+          {saving ? "Saving…" : "Save all to my resume"}
+        </button>
+        {saved && (
+          <p role="status" className={`w-full rounded-md px-3 py-2 text-sm ${saved.error ? "bg-miss/50" : "bg-have/50"}`}>
+            {saved.error ??
+              `Saved ${saved.applied} change${saved.applied === 1 ? "" : "s"} to your resume.${saved.skipped ? ` ${saved.skipped} couldn't be matched to a line and stayed in the list.` : ""} Open Design & download to see it.`}
+          </p>
+        )}
+      </div>
 
       {(noted.length > 0 || result.error) && (
       <div className="sticky bottom-20 z-10 rounded-2xl border border-brand/20 bg-brand-soft p-4 md:bottom-4">

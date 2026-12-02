@@ -3,36 +3,39 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { loadResume } from "@/lib/resume/store";
 import { aiMode } from "@/lib/ai/mode";
-import { docToText, toDoc } from "@/lib/resume/doc";
+import { docToText, type ResumeDoc } from "@/lib/resume/doc";
 import { buildReviewPrompt, buildRewritePrompt, readPasted, reviewResume, rewriteLines, type RewriteRequest } from "@/lib/resume/parse";
 import { CritiqueSchema, RewriteSchema, type Critique, type Rewrite } from "@/lib/resume/schema";
 
-async function loadMaster() {
+async function loadMaster(id: string | null) {
   const supabase = await createClient();
-  const { data: master } = await supabase.from("resumes").select("id, data, quality").eq("kind", "master").order("created_at", { ascending: false }).limit(1).maybeSingle();
-  return { supabase, master };
+  const { current } = await loadResume(supabase, id);
+  return { supabase, master: current && { id: current.id, data: current.doc, quality: current.quality, targetRole: current.targetRole } };
 }
+
+const rid = (fd: FormData) => String(fd.get("resumeId") ?? "") || null;
 
 export type ReviewState = { error?: string; manual?: { prompt: string } };
 
 /** Fresh review of the current resume. API mode runs it directly; manual mode returns a prompt. */
-export async function requestReview(): Promise<ReviewState> {
-  const { supabase, master } = await loadMaster();
+export async function requestReview(resumeId: string): Promise<ReviewState> {
+  const { supabase, master } = await loadMaster(resumeId);
   if (!master) return { error: "Add your resume first." };
-  const text = docToText(toDoc(master.data));
-  if (aiMode() === "manual") return { manual: { prompt: buildReviewPrompt(text) } };
+  const text = docToText(master.data);
+  if (aiMode() === "manual") return { manual: { prompt: buildReviewPrompt(text, master.targetRole) } };
   try {
-    const critique = await reviewResume(text);
+    const critique = await reviewResume(text, master.targetRole);
     await supabase.from("resumes").update({ quality: critique }).eq("id", master.id);
   } catch (e) {
     return { error: `Review failed: ${(e as Error).message}` };
   }
-  redirect("/resume");
+  redirect(`/resume?id=${master.id}`);
 }
 
 export async function importReview(_prev: { error?: string }, formData: FormData): Promise<{ error?: string }> {
-  const { supabase, master } = await loadMaster();
+  const { supabase, master } = await loadMaster(rid(formData));
   if (!master) return { error: "Add your resume first." };
   let critique: Critique;
   try {
@@ -41,7 +44,7 @@ export async function importReview(_prev: { error?: string }, formData: FormData
     return { error: (e as Error).message };
   }
   await supabase.from("resumes").update({ quality: critique }).eq("id", master.id);
-  redirect("/resume");
+  redirect(`/resume?id=${master.id}`);
 }
 
 const norm = (s: string) => s.replace(/^[•\-\s]+/, "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -54,7 +57,7 @@ function withoutItem(q: Critique, id: string): Critique {
 }
 
 /** Replace `original` wherever it appears: the summary, a role description or a bullet. */
-function replaceText(doc: ReturnType<typeof toDoc>, original: string, text: string): boolean {
+function replaceText(doc: ResumeDoc, original: string, text: string): boolean {
   const o = norm(original);
   if (!o) return false;
   if (norm(doc.summary) === o) {
@@ -84,9 +87,9 @@ export async function applyEdit(_prev: ApplyState, formData: FormData): Promise<
   const text = String(formData.get("text") ?? "").trim();
   if (!text) return { error: "The new text is empty." };
   if (/\[[^\]]+\]/.test(text)) return { error: "Fill in or delete the [placeholders] first." };
-  const { supabase, master } = await loadMaster();
+  const { supabase, master } = await loadMaster(rid(formData));
   if (!master) return { error: "Add your resume first." };
-  const doc = toDoc(master.data);
+  const doc = structuredClone(master.data);
   if (!replaceText(doc, original, text)) {
     return { error: "Couldn't find this line in your resume any more. Change it in Edit content instead." };
   }
@@ -98,7 +101,7 @@ export async function applyEdit(_prev: ApplyState, formData: FormData): Promise<
 
 export async function dismissItem(formData: FormData): Promise<void> {
   const id = String(formData.get("id") ?? "");
-  const { supabase, master } = await loadMaster();
+  const { supabase, master } = await loadMaster(rid(formData));
   const quality = master?.quality as Critique | null;
   if (!master || !quality) return;
   await supabase.from("resumes").update({ quality: withoutItem(quality, id) }).eq("id", master.id);
@@ -123,8 +126,8 @@ function mergeRewrites(q: Critique, r: Rewrite): Critique {
 
 export type NotesState = { error?: string; done?: boolean; manual?: { prompt: string } };
 
-export async function rewriteWithNotes(notes: { id: string; note: string; current: string }[]): Promise<NotesState> {
-  const { supabase, master } = await loadMaster();
+export async function rewriteWithNotes(resumeId: string, notes: { id: string; note: string; current: string }[]): Promise<NotesState> {
+  const { supabase, master } = await loadMaster(resumeId);
   const quality = master?.quality as Critique | null;
   if (!master || !quality) return { error: "Get a review first." };
   const items: RewriteRequest[] = notes
@@ -139,10 +142,10 @@ export async function rewriteWithNotes(notes: { id: string; note: string; curren
       return { id: x.id, original: i?.original ?? "", issue: i ? `${i.area}: ${i.problem}` : "", suggestion: x.current || (i?.suggestion ?? ""), note: x.note.trim() };
     });
   if (!items.length) return { error: "Write a note on at least one line." };
-  const text = docToText(toDoc(master.data));
-  if (aiMode() === "manual") return { manual: { prompt: buildRewritePrompt(text, items) } };
+  const text = docToText(master.data);
+  if (aiMode() === "manual") return { manual: { prompt: buildRewritePrompt(text, items, master.targetRole) } };
   try {
-    const r = await rewriteLines(text, items);
+    const r = await rewriteLines(text, items, master.targetRole);
     await supabase.from("resumes").update({ quality: mergeRewrites(quality, r) }).eq("id", master.id);
   } catch (e) {
     return { error: `Rewrite failed: ${(e as Error).message}` };
@@ -152,7 +155,7 @@ export async function rewriteWithNotes(notes: { id: string; note: string; curren
 }
 
 export async function importRewrites(_prev: { error?: string }, formData: FormData): Promise<{ error?: string }> {
-  const { supabase, master } = await loadMaster();
+  const { supabase, master } = await loadMaster(rid(formData));
   const quality = master?.quality as Critique | null;
   if (!master || !quality) return { error: "Get a review first." };
   let r: Rewrite;
@@ -162,5 +165,5 @@ export async function importRewrites(_prev: { error?: string }, formData: FormDa
     return { error: (e as Error).message };
   }
   await supabase.from("resumes").update({ quality: mergeRewrites(quality, r) }).eq("id", master.id);
-  redirect("/resume");
+  redirect(`/resume?id=${master.id}`);
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { toDoc } from "@/lib/resume/doc";
+import { loadResume, pickId } from "@/lib/resume/store";
 import { resumeFontVars } from "@/lib/resume/fonts";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { DesignPicker } from "./design-picker";
@@ -9,9 +9,10 @@ import { DesignPicker } from "./design-picker";
 // Per-user page: always rendered on request.
 export const instant = false;
 
-export default async function DesignPage() {
+export default async function DesignPage({ searchParams }: PageProps<"/resume/design">) {
+  const id = pickId((await searchParams).id);
   const supabase = await createClient();
-  const { data: master } = await supabase.from("resumes").select("data").eq("kind", "master").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const { current: master } = await loadResume(supabase, id);
 
   if (!master) {
     return (
@@ -33,8 +34,8 @@ export default async function DesignPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Choose a design" description="Same content, six layouts. The preview updates as you choose." />
-      <DesignPicker doc={toDoc(master.data)} fontVars={resumeFontVars} />
+      <PageHeader title={`Choose a design: ${master.name}`} description="Same content, six layouts. The preview updates as you choose." />
+      <DesignPicker doc={master.doc} fontVars={resumeFontVars} id={master.id} />
     </div>
   );
 }

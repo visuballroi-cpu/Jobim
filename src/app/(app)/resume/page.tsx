@@ -3,7 +3,8 @@ import { FileText, Palette, PenLine, Sparkles, Upload } from "lucide-react";
 import { ImprovementList, type Item } from "./improvement-list";
 import { EmptyState, PageHeader, ScoreRing } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import type { Critique } from "@/lib/resume/schema";
+import { loadResume, pickId } from "@/lib/resume/store";
+import { ResumeSettings, ResumeSwitcher } from "./resume-switcher";
 import { addFact, saveFacts } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -26,14 +27,15 @@ const SEVERITY: Record<string, { cls: string; label: string }> = {
   low: { cls: "bg-wash", label: "Minor" },
 };
 
-export default async function ResumePage() {
+export default async function ResumePage({ searchParams }: PageProps<"/resume">) {
   const supabase = await createClient();
-  const [{ data: master }, { data: facts }] = await Promise.all([
-    supabase.from("resumes").select("data, quality, created_at").eq("kind", "master").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  const [{ all, current }, { data: facts }, { data: profile }] = await Promise.all([
+    loadResume(supabase, pickId((await searchParams).id)),
     supabase.from("facts").select("*").order("kind").order("label"),
+    supabase.from("profiles").select("target_roles").maybeSingle(),
   ]);
 
-  if (!master) {
+  if (!current) {
     return (
       <div className="space-y-6">
         <PageHeader title="My resume" />
@@ -56,7 +58,9 @@ export default async function ResumePage() {
     );
   }
 
-  const critique = master.quality as Critique | null;
+  const critique = current.quality;
+  const q = `?id=${current.id}`;
+  const roleSuggestions: string[] = profile?.target_roles ?? [];
   const unconfirmed = (facts ?? []).filter((f) => !f.verified).length;
   const sevRank = { high: 0, medium: 1, low: 2 } as const;
   const items: Item[] = critique
@@ -90,21 +94,49 @@ export default async function ResumePage() {
     <div className="space-y-8">
       <PageHeader
         title="My resume"
-        description="A review of your resume, and the facts Jobim uses to match you."
+        description="Keep a version for each kind of role you're after. Pick one to review it, edit it or download it."
         actions={
-          <>
-            <Link href="/resume/upload" className="btn-quiet">
-              <Upload size={16} aria-hidden /> Upload a file
-            </Link>
-            <Link href="/resume/edit" className="btn-quiet">
-              <PenLine size={16} aria-hidden /> Edit content
-            </Link>
-            <Link href="/resume/design" className="btn">
-              <Palette size={16} aria-hidden /> Design & download
-            </Link>
-          </>
+          <Link href="/resume/upload" className="btn-quiet">
+            <Upload size={16} aria-hidden /> Upload a file
+          </Link>
         }
       />
+
+      <ResumeSwitcher
+        resumes={all.map((r) => ({ id: r.id, name: r.name, targetRole: r.targetRole, primary: r.primary, score: r.quality?.score ?? null }))}
+        currentId={current.id}
+        roleSuggestions={roleSuggestions}
+      />
+
+      <section className="card space-y-4" aria-labelledby="current">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="current" className="text-xl font-bold">
+              {current.name}
+              {current.primary && <span className="ms-2 rounded bg-have px-2 py-0.5 align-middle text-xs font-semibold">Main</span>}
+            </h2>
+            <p className="text-sm text-ink-soft">
+              {current.targetRole ? `Aimed at: ${current.targetRole}` : "General version, not aimed at a specific role"}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/resume/edit${q}`} className="btn-quiet">
+              <PenLine size={16} aria-hidden /> Edit content
+            </Link>
+            <Link href={`/resume/design${q}`} className="btn">
+              <Palette size={16} aria-hidden /> Design & download
+            </Link>
+          </div>
+        </div>
+        <ResumeSettings
+          id={current.id}
+          name={current.name}
+          targetRole={current.targetRole}
+          primary={current.primary}
+          canDelete={all.length > 1}
+          roleSuggestions={roleSuggestions}
+        />
+      </section>
 
       {critique && (
       <section className="card space-y-5" aria-labelledby="review">
@@ -145,12 +177,12 @@ export default async function ResumePage() {
               Each item has a suggested fix you can edit and apply. To change it your way, write what you want under it and rewrite.
             </p>
           </div>
-          <Link href="/resume/review" className="btn-quiet">
+          <Link href={`/resume/review${q}`} className="btn-quiet">
             <Sparkles size={16} aria-hidden /> Get a fresh review
           </Link>
         </div>
         {critique ? (
-          <ImprovementList items={items} />
+          <ImprovementList items={items} resumeId={current.id} />
         ) : (
           <p className="text-sm text-ink-soft">Get a review to see what to improve.</p>
         )}
@@ -161,6 +193,7 @@ export default async function ResumePage() {
           <h2 id="facts" className="text-xl font-bold">
             Your facts
           </h2>
+          <p className="text-sm text-ink-soft">Shared by all your resume versions.</p>
           <p className="text-sm text-ink-soft">
             Tick only what&apos;s true and set your real level. Matching and tailoring use confirmed facts only, and never
             raise a level or add years.

@@ -1,3 +1,4 @@
+import { loadResume } from "@/lib/resume/store";
 import Link from "next/link";
 import { ArrowRight, Bookmark, Briefcase, Check, FileText, Target } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +22,7 @@ export default async function Dashboard() {
     await Promise.all([
       loadFeed(supabase),
       supabase.from("profiles").select("full_name, target_roles, home_city").maybeSingle(),
-      supabase.from("resumes").select("quality").eq("kind", "master").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      loadResume(supabase).then((r) => ({ data: r.current })),
       supabase.from("facts").select("id", { count: "exact", head: true }),
       supabase.from("facts").select("id", { count: "exact", head: true }).eq("verified", true),
       supabase.from("applications").select("id", { count: "exact", head: true }),

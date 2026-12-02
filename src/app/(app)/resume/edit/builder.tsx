@@ -99,7 +99,7 @@ const move = <T,>(arr: T[], i: number, d: -1 | 1) => {
   return next;
 };
 
-export function ResumeBuilder({ initial, suggestions }: { initial: ResumeDoc; suggestions: string[] }) {
+export function ResumeBuilder({ initial, suggestions, id }: { initial: ResumeDoc; suggestions: string[]; id: string | null }) {
   const router = useRouter();
   const [doc, setDoc] = useState<ResumeDoc>(initial);
   const [skillDraft, setSkillDraft] = useState("");
@@ -115,11 +115,11 @@ export function ResumeBuilder({ initial, suggestions }: { initial: ResumeDoc; su
 
   function save(thenDesign: boolean) {
     start(async () => {
-      const res = await saveResumeDoc(JSON.stringify(doc));
+      const res = await saveResumeDoc(JSON.stringify(doc), id);
       setStatus(res);
       if (res.ok) {
         setDirty(false);
-        if (thenDesign) router.push("/resume/design");
+        if (thenDesign) router.push(`/resume/design?id=${res.id}`);
         else router.refresh();
       }
     });

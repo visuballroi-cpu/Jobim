@@ -50,6 +50,10 @@ export const ResumeDocSchema = z.object({
   design: z
     .object({ template: z.string().max(40).default("evergreen"), color: z.string().max(20).default("#37483d") })
     .default({ template: "evergreen", color: "#37483d" }),
+  /** How the user labels this version in My resume. Not printed. */
+  meta: z
+    .object({ name: z.string().max(80).default(""), targetRole: z.string().max(120).default(""), primary: z.boolean().default(false) })
+    .default({ name: "", targetRole: "", primary: false }),
 });
 
 export type ResumeDoc = z.infer<typeof ResumeDocSchema>;

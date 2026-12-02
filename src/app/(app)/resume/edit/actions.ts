@@ -3,15 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { currentUser } from "@/lib/supabase/user";
-import { ResumeDocSchema, roleYears, toDoc, type ResumeDoc } from "@/lib/resume/doc";
+import { ResumeDocSchema, roleYears, type ResumeDoc } from "@/lib/resume/doc";
+import { loadResume } from "@/lib/resume/store";
 
-export type SaveState = { ok?: boolean; error?: string; savedAt?: number };
+export type SaveState = { ok?: boolean; error?: string; savedAt?: number; id?: string };
 
 /**
  * Saves the builder content as the master resume, and adds what the user typed to their facts.
  * Anything the user writes themselves counts as confirmed — it comes from them, not from AI.
  */
-export async function saveResumeDoc(json: string): Promise<SaveState> {
+export async function saveResumeDoc(json: string, id?: string | null): Promise<SaveState> {
   const supabase = await createClient();
   const user = await currentUser(supabase);
   if (!user) return { error: "Your session expired. Log in again." };
@@ -34,11 +35,22 @@ export async function saveResumeDoc(json: string): Promise<SaveState> {
   doc.other = doc.other.filter((o) => o.title.trim());
   doc.basics.links = doc.basics.links.filter((l) => l.url.trim());
 
-  const { data: master } = await supabase.from("resumes").select("id, version").eq("kind", "master").order("created_at", { ascending: false }).limit(1).maybeSingle();
-  const { error } = master
-    ? await supabase.from("resumes").update({ data: doc, template: doc.design.template, version: (master.version ?? 1) + 1 }).eq("id", master.id)
-    : await supabase.from("resumes").insert({ user_id: user.id, kind: "master", language: "en", data: doc, template: doc.design.template });
-  if (error) return { error: error.message };
+  const { current: master } = await loadResume(supabase, id);
+  let savedId = master?.id;
+  if (master) {
+    doc.meta = master.doc.meta; // name, target role and main flag are set from My resume, not the builder
+    const { error } = await supabase.from("resumes").update({ data: doc, template: doc.design.template }).eq("id", master.id);
+    if (error) return { error: error.message };
+  } else {
+    doc.meta = { name: "My resume", targetRole: "", primary: true };
+    const { data, error } = await supabase
+      .from("resumes")
+      .insert({ user_id: user.id, kind: "master", language: "en", data: doc, template: doc.design.template })
+      .select("id")
+      .single();
+    if (error) return { error: error.message };
+    savedId = data.id;
+  }
 
   // Sync facts: add skills, languages and roles the user wrote that aren't in their facts yet.
   const { data: existing } = await supabase.from("facts").select("label");
@@ -57,15 +69,15 @@ export async function saveResumeDoc(json: string): Promise<SaveState> {
 
   await supabase.from("profiles").upsert({ user_id: user.id, full_name: doc.basics.name || null }, { onConflict: "user_id" });
   revalidatePath("/resume");
-  return { ok: true, savedAt: Date.now() };
+  return { ok: true, savedAt: Date.now(), id: savedId };
 }
 
 /** Remember the chosen design. */
-export async function saveDesign(template: string, color: string): Promise<SaveState> {
+export async function saveDesign(id: string, template: string, color: string): Promise<SaveState> {
   const supabase = await createClient();
-  const { data: master } = await supabase.from("resumes").select("id, data").eq("kind", "master").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const { current: master } = await loadResume(supabase, id);
   if (!master) return { error: "Save your resume first." };
-  const data = { ...toDoc(master.data), design: { template, color } };
+  const data = { ...master.doc, design: { template, color } };
   const { error } = await supabase.from("resumes").update({ data, template }).eq("id", master.id);
   return error ? { error: error.message } : { ok: true };
 }

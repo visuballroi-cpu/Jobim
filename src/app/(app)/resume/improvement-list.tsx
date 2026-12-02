@@ -20,7 +20,7 @@ export type Item = {
 
 const hasPlaceholder = (s: string) => /\[[^\]]+\]/.test(s);
 
-function ItemCard({ item, note, onNote, onText }: { item: Item; note: string; onNote: (v: string) => void; onText: (v: string) => void }) {
+function ItemCard({ item, resumeId, note, onNote, onText }: { item: Item; resumeId: string; note: string; onNote: (v: string) => void; onText: (v: string) => void }) {
   const [text, setText] = useState(item.suggestion);
   const [state, action, pending] = useActionState(applyEdit, {});
   const placeholders = text.match(/\[[^\]]+\]/g) ?? [];
@@ -30,6 +30,7 @@ function ItemCard({ item, note, onNote, onText }: { item: Item; note: string; on
     <li className="rounded-lg border border-line p-4">
       <form action={action} className="space-y-3">
         <input type="hidden" name="id" value={item.id} />
+        <input type="hidden" name="resumeId" value={resumeId} />
         <input type="hidden" name="original" value={item.original} />
         <div className="text-sm">
           <span className={`me-2 rounded px-2 py-0.5 text-xs font-semibold ${item.labelCls}`}>{item.label}</span>
@@ -108,7 +109,7 @@ function ItemCard({ item, note, onNote, onText }: { item: Item; note: string; on
 }
 
 /** Every flagged line with a ready fix, a note box, and one button to rewrite all noted lines at once. */
-export function ImprovementList({ items }: { items: Item[] }) {
+export function ImprovementList({ items, resumeId }: { items: Item[]; resumeId: string }) {
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [result, setResult] = useState<NotesState>({});
@@ -117,7 +118,7 @@ export function ImprovementList({ items }: { items: Item[] }) {
 
   function rewrite() {
     start(async () => {
-      const r = await rewriteWithNotes(noted.map((i) => ({ id: i.id, note: notes[i.id], current: texts[i.id] ?? i.suggestion })));
+      const r = await rewriteWithNotes(resumeId, noted.map((i) => ({ id: i.id, note: notes[i.id], current: texts[i.id] ?? i.suggestion })));
       setResult(r);
       if (r.done) setNotes({});
     });
@@ -127,7 +128,7 @@ export function ImprovementList({ items }: { items: Item[] }) {
     return (
       <p className="text-sm text-ink-soft">
         Nothing to improve right now.{" "}
-        <Link href="/resume/review" className="underline underline-offset-4">
+        <Link href={`/resume/review?id=${resumeId}`} className="underline underline-offset-4">
           Get a fresh review
         </Link>{" "}
         after you edit your resume.
@@ -142,6 +143,7 @@ export function ImprovementList({ items }: { items: Item[] }) {
           <ItemCard
             key={`${item.id}:${item.original}:${item.suggestion}`}
             item={item}
+            resumeId={resumeId}
             note={notes[item.id] ?? ""}
             onNote={(v) => setNotes((n) => ({ ...n, [item.id]: v }))}
             onText={(v) => setTexts((t) => ({ ...t, [item.id]: v }))}
@@ -167,7 +169,7 @@ export function ImprovementList({ items }: { items: Item[] }) {
       {result.manual && (
         <div className="card">
           <h3 className="mb-4 text-lg font-bold">Rewrite with your notes</h3>
-          <ManualAiStep prompt={result.manual.prompt} action={importRewrites} submitLabel="Show the new versions" />
+          <ManualAiStep prompt={result.manual.prompt} action={importRewrites} hidden={{ resumeId }} submitLabel="Show the new versions" />
         </div>
       )}
     </div>

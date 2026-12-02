@@ -100,9 +100,14 @@ export const readPastedParse = (pasted: string): ParseResult => readPasted(paste
 
 const REVIEW_SYSTEM = SYSTEM.replace("You convert a resume into structured data for a job-search assistant.", "You review a resume for a job-search assistant.");
 
-export function buildReviewPrompt(resumeText: string): string {
+const roleNote = (role?: string) =>
+  role?.trim()
+    ? `\n\nTARGET ROLE: the owner is aiming this version at "${role.trim()}". Judge and rewrite for that role: put the most relevant true experience first and use that role's vocabulary only where it honestly describes what the owner did. Never add a skill, tool or duty for the role that the resume doesn't show; when something important for the role is missing, say so as an issue and ask the owner whether it's true.`
+    : "";
+
+export function buildReviewPrompt(resumeText: string, targetRole?: string): string {
   const schema = JSON.stringify(z.toJSONSchema(CritiqueSchema), null, 1);
-  return `${REVIEW_SYSTEM}
+  return `${REVIEW_SYSTEM}${roleNote(targetRole)}
 
 Review the resume below. Return ONLY one JSON object inside a single \`\`\`json code block, with no other text, matching this JSON Schema exactly:
 
@@ -113,11 +118,11 @@ ${resumeText}
 </resume>`;
 }
 
-export async function reviewResume(resumeText: string): Promise<Critique> {
+export async function reviewResume(resumeText: string, targetRole?: string): Promise<Critique> {
   const msg = await anthropic().messages.parse({
     model: MODELS.writer,
     max_tokens: 6000,
-    system: REVIEW_SYSTEM,
+    system: REVIEW_SYSTEM + roleNote(targetRole),
     messages: [{ role: "user", content: `<resume>\n${resumeText}\n</resume>` }],
     output_config: { format: zodOutputFormat(CritiqueSchema) },
   });
@@ -148,9 +153,9 @@ ${JSON.stringify(items, null, 1)}
 For each line: "original" is the current text (empty if it doesn't exist yet), "issue" is what a reviewer flagged, "suggestion" is the reviewer's draft, and "note" is what the owner wants. Write the new text for every line.`;
 }
 
-export function buildRewritePrompt(resumeText: string, items: RewriteRequest[]): string {
+export function buildRewritePrompt(resumeText: string, items: RewriteRequest[], targetRole?: string): string {
   const schema = JSON.stringify(z.toJSONSchema(RewriteSchema), null, 1);
-  return `${REWRITE_SYSTEM}
+  return `${REWRITE_SYSTEM}${roleNote(targetRole)}
 
 Return ONLY one JSON object inside a single \`\`\`json code block, with no other text, matching this JSON Schema exactly:
 
@@ -159,11 +164,11 @@ ${schema}
 ${rewriteBody(resumeText, items)}`;
 }
 
-export async function rewriteLines(resumeText: string, items: RewriteRequest[]): Promise<Rewrite> {
+export async function rewriteLines(resumeText: string, items: RewriteRequest[], targetRole?: string): Promise<Rewrite> {
   const msg = await anthropic().messages.parse({
     model: MODELS.writer,
     max_tokens: 4000,
-    system: REWRITE_SYSTEM,
+    system: REWRITE_SYSTEM + roleNote(targetRole),
     messages: [{ role: "user", content: rewriteBody(resumeText, items) }],
     output_config: { format: zodOutputFormat(RewriteSchema) },
   });

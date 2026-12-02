@@ -17,7 +17,7 @@ function Scaled({ width, children }: { width: number; children: React.ReactNode 
   );
 }
 
-export function DesignPicker({ doc, fontVars }: { doc: ResumeDoc; fontVars: string }) {
+export function DesignPicker({ doc, fontVars, id }: { doc: ResumeDoc; fontVars: string; id: string }) {
   const [template, setTemplate] = useState(doc.design.template);
   const [color, setColor] = useState(doc.design.color);
   const [pending, start] = useTransition();
@@ -35,9 +35,9 @@ export function DesignPicker({ doc, fontVars }: { doc: ResumeDoc; fontVars: stri
 
   function download() {
     start(async () => {
-      const res = await saveDesign(template, color);
+      const res = await saveDesign(id, template, color);
       if (res.error) return setError(res.error);
-      window.open(`/print/resume?t=${encodeURIComponent(template)}&c=${encodeURIComponent(color)}`, "_blank");
+      window.open(`/print/resume?id=${id}&t=${encodeURIComponent(template)}&c=${encodeURIComponent(color)}`, "_blank");
     });
   }
 
@@ -98,7 +98,7 @@ export function DesignPicker({ doc, fontVars }: { doc: ResumeDoc; fontVars: stri
           <button type="button" className="btn w-full" onClick={download} disabled={pending}>
             <Download size={16} aria-hidden /> {pending ? "Preparing…" : "Download PDF"}
           </button>
-          <Link href="/resume/edit" className="btn-quiet w-full">
+          <Link href={`/resume/edit?id=${id}`} className="btn-quiet w-full">
             <Pencil size={16} aria-hidden /> Edit content
           </Link>
           {error && <p className="rounded-md bg-miss/50 px-3 py-2 text-sm">{error}</p>}

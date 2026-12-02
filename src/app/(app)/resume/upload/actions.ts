@@ -6,6 +6,8 @@ import { currentUser } from "@/lib/supabase/user";
 import { aiMode } from "@/lib/ai/mode";
 import { buildParsePrompt, fileToText, parseResume, readPastedParse } from "@/lib/resume/parse";
 import type { ParseResult } from "@/lib/resume/schema";
+import { toDoc } from "@/lib/resume/doc";
+import { listResumes } from "@/lib/resume/store";
 
 export type UploadState = {
   error?: string;
@@ -20,17 +22,19 @@ async function requireUser() {
   return { supabase, user };
 }
 
-async function saveParsed(filePath: string, parsed: ParseResult): Promise<string | null> {
+async function saveParsed(filePath: string, parsed: ParseResult): Promise<{ error?: string; id?: string }> {
   const { supabase, user } = await requireUser();
-  const { error: resErr } = await supabase.from("resumes").insert({
-    user_id: user.id,
-    kind: "master",
-    language: "en",
-    file_path: filePath,
-    data: parsed.resume,
-    quality: parsed.critique,
-  });
-  if (resErr) return resErr.message;
+  // Each upload becomes its own named version in My resume.
+  const doc = toDoc(parsed.resume);
+  const fileName = filePath.split("/").pop()?.replace(/^\d+-/, "").replace(/\.(pdf|docx)$/i, "").replace(/_/g, " ").trim();
+  const existing = await listResumes(supabase);
+  doc.meta = { name: (fileName || "Uploaded resume").slice(0, 80), targetRole: "", primary: existing.length === 0 };
+  const { data: row, error: resErr } = await supabase
+    .from("resumes")
+    .insert({ user_id: user.id, kind: "master", language: "en", file_path: filePath, data: doc, quality: parsed.critique })
+    .select("id")
+    .single();
+  if (resErr) return { error: resErr.message };
 
   // Replace unverified facts from a previous upload; keep facts the user already confirmed.
   await supabase.from("facts").delete().eq("user_id", user.id).eq("verified", false);
@@ -47,11 +51,11 @@ async function saveParsed(filePath: string, parsed: ParseResult): Promise<string
         verified: false,
       })),
     );
-    if (factErr) return factErr.message;
+    if (factErr) return { error: factErr.message };
   }
 
   await supabase.from("profiles").upsert({ user_id: user.id, full_name: parsed.resume.basics.name }, { onConflict: "user_id" });
-  return null;
+  return { id: row.id };
 }
 
 export async function uploadResume(_prev: UploadState, formData: FormData): Promise<UploadState> {
@@ -83,9 +87,9 @@ export async function uploadResume(_prev: UploadState, formData: FormData): Prom
   } catch (e) {
     return { error: `Resume analysis failed: ${(e as Error).message}` };
   }
-  const err = await saveParsed(filePath, parsed);
-  if (err) return { error: err };
-  redirect("/resume");
+  const saved = await saveParsed(filePath, parsed);
+  if (saved.error) return { error: saved.error };
+  redirect(`/resume?id=${saved.id}`);
 }
 
 export type ImportState = { error?: string };
@@ -104,7 +108,7 @@ export async function importParsed(_prev: ImportState, formData: FormData): Prom
   } catch (e) {
     return { error: (e as Error).message };
   }
-  const err = await saveParsed(filePath, parsed);
-  if (err) return { error: err };
-  redirect("/resume");
+  const saved = await saveParsed(filePath, parsed);
+  if (saved.error) return { error: saved.error };
+  redirect(`/resume?id=${saved.id}`);
 }

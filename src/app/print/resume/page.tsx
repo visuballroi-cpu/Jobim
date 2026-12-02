@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { toDoc } from "@/lib/resume/doc";
+import { loadResume, pickId } from "@/lib/resume/store";
 import { resumeFontVars } from "@/lib/resume/fonts";
 import { ResumePage, templateById } from "@/components/resume-templates";
 import { PrintTrigger } from "./print-trigger";
@@ -12,10 +12,10 @@ export const instant = false;
 export default async function PrintResume({ searchParams }: PageProps<"/print/resume">) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: master } = await supabase.from("resumes").select("data").eq("kind", "master").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const { current: master } = await loadResume(supabase, pickId(sp.id));
   if (!master) redirect("/resume/edit");
 
-  const doc = toDoc(master.data);
+  const doc = master.doc;
   const template = templateById(typeof sp.t === "string" ? sp.t : doc.design.template).id;
   const color = typeof sp.c === "string" && /^#[0-9a-f]{6}$/i.test(sp.c) ? sp.c : doc.design.color;
   const fileTitle = `${doc.basics.name || "Resume"} - Resume`;

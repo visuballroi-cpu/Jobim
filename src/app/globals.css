@@ -55,19 +55,29 @@ h1, h2, h3, .font-display {
   text-align: left;
 }
 
-/* App primitives */
-.card {
-  @apply rounded-lg border border-line bg-paper p-6;
-}
-.btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0c1626] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
-}
-.btn-quiet {
-  @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
-}
-.input {
-  @apply w-full rounded-md border border-line bg-paper px-3 py-2.5 text-sm text-ink placeholder:text-ink-soft/60 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10;
-}
-.label {
-  @apply block text-sm font-semibold text-ink;
+/* App primitives — in the components layer so utility classes (w-auto, ps-9…) can override them */
+@layer components {
+  .card {
+    @apply rounded-lg border border-line bg-paper p-6;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0c1626] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+  }
+  .btn-quiet {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+  }
+  .input {
+    @apply w-full rounded-md border border-line bg-paper px-3 py-2.5 text-sm text-ink placeholder:text-ink-soft/60 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10;
+  }
+  .label {
+    @apply block text-sm font-semibold text-ink;
+  }
+
+  /* Skill chips on job cards: solid highlighter fill */
+  .chip-have, .chip-close, .chip-miss {
+    @apply inline-block rounded-md px-2 py-0.5 text-[13px] font-semibold text-ink;
+  }
+  .chip-have { background: var(--color-have); }
+  .chip-close { background: var(--color-close); }
+  .chip-miss { background: var(--color-miss); }
 }

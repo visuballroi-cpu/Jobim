@@ -1,21 +1,31 @@
 import Link from "next/link";
+import { ArrowRight, Bookmark, Briefcase, Check, FileText, Target } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { loadFeed } from "@/lib/jobs/feed";
+import { JobCard } from "@/components/job-card";
+import { EmptyState, PageHeader } from "@/components/ui";
 
 // Per-user page: always rendered on request.
 export const instant = false;
 
 type Step = { done: boolean; title: string; body: string; href: string; cta: string };
 
+function greeting() {
+  const h = Number(new Intl.DateTimeFormat("en", { hour: "numeric", hour12: false, timeZone: "Asia/Jerusalem" }).format(new Date()));
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
 export default async function Dashboard() {
   const supabase = await createClient();
-  const [{ data: profile }, { data: master }, { count: factCount }, { count: verifiedCount }, { count: jobCount }, { count: savedCount }] =
+  const [feed, { data: profile }, { data: master }, { count: factCount }, { count: verifiedCount }, { count: savedCount }, { count: appliedCount }] =
     await Promise.all([
+      loadFeed(supabase),
       supabase.from("profiles").select("full_name, target_roles, home_city").maybeSingle(),
       supabase.from("resumes").select("quality").eq("kind", "master").order("created_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("facts").select("id", { count: "exact", head: true }),
       supabase.from("facts").select("id", { count: "exact", head: true }).eq("verified", true),
-      supabase.from("jobs").select("id", { count: "exact", head: true }),
       supabase.from("applications").select("id", { count: "exact", head: true }),
+      supabase.from("applications").select("id", { count: "exact", head: true }).not("status", "in", "(saved,resume_ready)"),
     ]);
 
   const firstName = profile?.full_name?.split(" ")[0];
@@ -23,134 +33,132 @@ export default async function Dashboard() {
     {
       done: !!profile?.target_roles?.length && !!profile?.home_city,
       title: "Tell Jobim what you're looking for",
-      body: "Target roles and your home city. That's what the daily scan searches for and how jobs are sorted.",
+      body: "Your target roles and home city. That's what the daily scan searches for, and how jobs are sorted.",
       href: "/account",
       cta: "Set search preferences",
     },
     {
       done: !!master,
       title: "Add your resume",
-      body: "Jobim reviews it and lists your skills and experience. This is what match scores are based on.",
+      body: "Jobim reviews it and lists your skills and experience. Match scores are based on it.",
       href: "/resume/upload",
       cta: "Upload resume",
     },
     {
       done: (verifiedCount ?? 0) > 0,
       title: "Confirm your facts",
-      body: "Tick what's true and set your real level. Only confirmed facts are ever used for matching and tailoring.",
+      body: "Tick what's true and set your real level. Only confirmed facts are used for matching and tailoring.",
       href: "/resume",
       cta: "Review facts",
     },
     {
-      done: (jobCount ?? 0) > 0,
+      done: feed.rows.length > 0,
       title: "Get your first matches",
-      body: "Run a scan or wait for tomorrow morning's. You can also add a job you found yourself.",
+      body: "Run a scan, or wait for tomorrow morning's. You can also add a job you found yourself.",
       href: "/jobs",
       cta: "Go to jobs",
     },
   ];
   const doneCount = steps.filter((s) => s.done).length;
+  const next = steps.find((s) => !s.done);
+  const top = [...feed.rows].sort((a, b) => b.match.score - a.match.score).slice(0, 3);
+  const strong = feed.rows.filter((r) => r.match.score >= 75).length;
+
+  const stats = [
+    { label: "Jobs in your feed", value: feed.rows.length, sub: strong ? `${strong} strong matches` : "Updated every morning", href: "/jobs", icon: Briefcase },
+    { label: "Saved jobs", value: savedCount ?? 0, sub: `${appliedCount ?? 0} applied`, href: "/saved", icon: Bookmark },
+    {
+      label: "Resume score",
+      value: master?.quality?.score ?? "—",
+      sub: master ? `${(factCount ?? 0) - (verifiedCount ?? 0)} facts to confirm` : "No resume yet",
+      href: "/resume",
+      icon: FileText,
+    },
+  ];
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold">{firstName ? `Welcome back, ${firstName}` : "Welcome to Jobim"}</h1>
-        <p className="mt-1 text-ink-soft">Your job search in one place: matches, your resume, and every application.</p>
-      </div>
+      <PageHeader title={firstName ? `${greeting()}, ${firstName}` : greeting()} description="Here's where your job search stands today." />
 
-      {doneCount < steps.length && (
-        <section className="card space-y-4" aria-labelledby="getting-started">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 id="getting-started" className="text-xl font-bold">
-              Getting started
-            </h2>
-            <span className="text-sm text-ink-soft">
-              {doneCount} of {steps.length} done
-            </span>
+      {next && (
+        <section className="overflow-hidden rounded-xl bg-ink text-white" aria-labelledby="next-step">
+          <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1.4fr_1fr] lg:items-center">
+            <div>
+              <p className="text-sm text-white/70">
+                Getting started, step {doneCount + 1} of {steps.length}
+              </p>
+              <h2 id="next-step" className="mt-1 text-2xl font-bold">
+                {next.title}
+              </h2>
+              <p className="mt-2 max-w-xl text-white/80">{next.body}</p>
+              <Link href={next.href} className="mt-5 inline-flex items-center gap-2 rounded-md bg-have px-4 py-2.5 text-sm font-semibold text-ink hover:bg-white">
+                {next.cta} <ArrowRight size={16} aria-hidden />
+              </Link>
+            </div>
+            <ol className="space-y-2.5">
+              {steps.map((s) => (
+                <li key={s.title} className="flex items-center gap-3 text-sm">
+                  <span
+                    aria-hidden
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                      s.done ? "bg-have text-ink" : s === next ? "border-2 border-have" : "border border-white/30"
+                    }`}
+                  >
+                    {s.done && <Check size={14} strokeWidth={3} />}
+                  </span>
+                  <span className={s.done ? "text-white/60 line-through" : s === next ? "font-semibold" : "text-white/80"}>{s.title}</span>
+                </li>
+              ))}
+            </ol>
           </div>
-          <ol className="divide-y divide-line">
-            {steps.map((s, i) => (
-              <li key={s.title} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
-                <span
-                  aria-hidden
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold ${
-                    s.done ? "bg-have" : "border border-line"
-                  }`}
-                >
-                  {s.done ? "✓" : i + 1}
-                </span>
-                <div className="flex-1">
-                  <p className={`font-semibold ${s.done ? "text-ink-soft line-through" : ""}`}>{s.title}</p>
-                  {!s.done && <p className="text-sm text-ink-soft">{s.body}</p>}
-                </div>
-                {!s.done && (
-                  <Link href={s.href} className="btn-quiet shrink-0">
-                    {s.cta}
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ol>
+          <div className="h-1.5 bg-white/10" aria-hidden>
+            <div className="h-full bg-have" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+          </div>
         </section>
       )}
 
       <section aria-label="At a glance" className="grid gap-4 sm:grid-cols-3">
-        <Link href="/jobs" className="card block hover:border-ink">
-          <p className="text-sm text-ink-soft">Jobs in your feed</p>
-          <p className="font-display text-4xl font-bold">{jobCount ?? 0}</p>
-        </Link>
-        <Link href="/saved" className="card block hover:border-ink">
-          <p className="text-sm text-ink-soft">Saved jobs</p>
-          <p className="font-display text-4xl font-bold">{savedCount ?? 0}</p>
-        </Link>
-        <Link href="/resume" className="card block hover:border-ink">
-          <p className="text-sm text-ink-soft">Resume score</p>
-          <p className="font-display text-4xl font-bold">{master?.quality?.score ?? "—"}</p>
-          {master && (factCount ?? 0) > (verifiedCount ?? 0) && (
-            <p className="text-sm text-ink-soft">{(factCount ?? 0) - (verifiedCount ?? 0)} facts to confirm</p>
-          )}
-        </Link>
+        {stats.map(({ label, value, sub, href, icon: Icon }) => (
+          <Link key={label} href={href} className="group rounded-xl border border-line bg-paper p-5 transition-colors hover:border-ink">
+            <div className="flex items-center justify-between text-ink-soft">
+              <span className="text-sm font-semibold">{label}</span>
+              <Icon size={18} aria-hidden />
+            </div>
+            <p className="mt-2 font-display text-4xl font-extrabold">{value}</p>
+            <p className="mt-1 text-sm text-ink-soft">{sub}</p>
+          </Link>
+        ))}
       </section>
 
-      <section aria-labelledby="what-you-can-do" className="space-y-4">
-        <h2 id="what-you-can-do" className="text-xl font-bold">
-          What you can do in Jobim
-        </h2>
-        <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
-          <div>
-            <dt className="font-bold">
-              <Link href="/jobs" className="underline-offset-4 hover:underline">
-                Browse matched jobs
-              </Link>
-            </dt>
-            <dd className="text-ink-soft">New jobs every morning, sorted by distance and match, with every requirement marked.</dd>
+      <section className="space-y-3" aria-labelledby="top-matches">
+        <div className="flex items-baseline justify-between">
+          <h2 id="top-matches" className="text-xl font-bold">
+            Your best matches
+          </h2>
+          {top.length > 0 && (
+            <Link href="/jobs?sort=match" className="inline-flex items-center gap-1 text-sm font-semibold underline-offset-4 hover:underline">
+              See all jobs <ArrowRight size={14} aria-hidden />
+            </Link>
+          )}
+        </div>
+        {top.length ? (
+          <div className="grid gap-3">
+            {top.map((r) => (
+              <JobCard key={r.job.id} row={r} saved={feed.savedIds.has(r.job.id)} compact />
+            ))}
           </div>
-          <div>
-            <dt className="font-bold">
-              <Link href="/jobs/new" className="underline-offset-4 hover:underline">
-                Add a job you found
+        ) : (
+          <EmptyState
+            icon={<Target size={22} aria-hidden />}
+            title="Your matches will show up here"
+            body="Set your target roles and run your first scan. The best fits rise to the top."
+            actions={
+              <Link href="/jobs" className="btn">
+                Go to jobs
               </Link>
-            </dt>
-            <dd className="text-ink-soft">From a friend or a group. Jobim scores it like any other.</dd>
-          </div>
-          <div>
-            <dt className="font-bold">
-              <Link href="/saved" className="underline-offset-4 hover:underline">
-                Track your applications
-              </Link>
-            </dt>
-            <dd className="text-ink-soft">Saved, applied, interviewing, offer. Update the status as things move.</dd>
-          </div>
-          <div>
-            <dt className="font-bold">
-              <Link href="/resume" className="underline-offset-4 hover:underline">
-                Improve your resume
-              </Link>
-            </dt>
-            <dd className="text-ink-soft">A review with concrete fixes, and a list of facts that keeps tailoring honest.</dd>
-          </div>
-        </dl>
-        <p className="text-sm text-ink-soft">Coming next: resume tailoring per job, interview prep, and salary ranges.</p>
+            }
+          />
+        )}
       </section>
     </div>
   );

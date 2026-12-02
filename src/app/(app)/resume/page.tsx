@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FileText, Upload } from "lucide-react";
+import { EmptyState, PageHeader, ScoreRing } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import type { Critique } from "@/lib/resume/schema";
 import { addFact, saveFacts } from "./actions";
@@ -32,17 +34,17 @@ export default async function ResumePage() {
   if (!master) {
     return (
       <div className="space-y-6">
-        <h1 className="text-3xl font-bold">My resume</h1>
-        <div className="card max-w-2xl space-y-4">
-          <h2 className="text-xl font-bold">You haven&apos;t added a resume yet</h2>
-          <p className="text-ink-soft">
-            Upload your resume and Jobim will review it, suggest concrete fixes, and list your skills and experience for
-            you to confirm. Match scores get much more accurate once your facts are confirmed.
-          </p>
-          <Link href="/resume/upload" className="btn">
-            Upload resume
-          </Link>
-        </div>
+        <PageHeader title="My resume" />
+        <EmptyState
+          icon={<FileText size={22} aria-hidden />}
+          title="You haven't added a resume yet"
+          body="Upload it and Jobim will review it, suggest concrete fixes, and list your skills and experience for you to confirm. Match scores get much more accurate once your facts are confirmed."
+          actions={
+            <Link href="/resume/upload" className="btn">
+              <Upload size={16} aria-hidden /> Upload resume
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -52,12 +54,15 @@ export default async function ResumePage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-bold">My resume</h1>
-        <Link href="/resume/upload" className="btn-quiet">
-          Upload a new version
-        </Link>
-      </div>
+      <PageHeader
+        title="My resume"
+        description="A review of your resume, and the facts Jobim uses to match you."
+        actions={
+          <Link href="/resume/upload" className="btn-quiet">
+            <Upload size={16} aria-hidden /> Upload a new version
+          </Link>
+        }
+      />
 
       <section className="card space-y-5" aria-labelledby="review">
         <div className="flex items-start justify-between gap-4">
@@ -67,10 +72,7 @@ export default async function ResumePage() {
             </h2>
             <p className="text-sm text-ink-soft">Suggestions use only what&apos;s already in your resume.</p>
           </div>
-          <p className="text-right">
-            <span className="font-display text-4xl font-extrabold">{critique?.score ?? "—"}</span>
-            <span className="text-ink-soft">/100</span>
-          </p>
+          {critique && <ScoreRing score={critique.score} size={72} />}
         </div>
         {critique && (
           <>

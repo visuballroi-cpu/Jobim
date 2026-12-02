@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { addJob, type AddJobState } from "../actions";
 
@@ -8,7 +9,10 @@ export default function NewJobPage() {
   return (
     <div className="max-w-2xl card space-y-5">
         <div>
-          <h1 className="text-2xl font-bold">Add a job yourself</h1>
+          <Link href="/jobs" className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+            Back to jobs
+          </Link>
+          <h1 className="mt-2 text-2xl font-bold">Add a job yourself</h1>
           <p className="text-sm text-ink-soft">
             Found a job through a friend, a group or a company site? Paste it here and Jobim scores it like any other.
           </p>

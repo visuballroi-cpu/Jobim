@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { ManualAiStep } from "@/components/manual-ai-step";
 import { importParsed, uploadResume, type UploadState } from "./actions";
@@ -10,6 +11,9 @@ export default function OnboardingPage() {
   return (
     <div className="max-w-2xl card space-y-5">
         <h1 className="text-2xl font-bold">Upload your resume</h1>
+        <Link href="/resume" className="text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+          Back to My resume
+        </Link>
 
         {state.manual ? (
           <>

@@ -2,31 +2,46 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Bookmark, Briefcase, FileText, Home, Settings, type LucideIcon } from "lucide-react";
 
-const NAV = [
-  { href: "/dashboard", label: "Home" },
-  { href: "/jobs", label: "Jobs" },
-  { href: "/saved", label: "Saved jobs" },
-  { href: "/resume", label: "My resume" },
-  { href: "/account", label: "My account" },
+const NAV: { href: string; label: string; short: string; icon: LucideIcon }[] = [
+  { href: "/dashboard", label: "Home", short: "Home", icon: Home },
+  { href: "/jobs", label: "Jobs", short: "Jobs", icon: Briefcase },
+  { href: "/saved", label: "Saved jobs", short: "Saved", icon: Bookmark },
+  { href: "/resume", label: "My resume", short: "Resume", icon: FileText },
+  { href: "/account", label: "My account", short: "Account", icon: Settings },
 ];
 
-export function AppSidebar() {
+export function AppNav({ variant }: { variant: "side" | "bar" }) {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="flex gap-1 overflow-x-auto md:flex-col">
-      {NAV.map((item) => {
-        const active = path === item.href || path.startsWith(`${item.href}/`);
+    <nav aria-label="Main" className={variant === "side" ? "flex flex-col gap-1" : "flex justify-around"}>
+      {NAV.map(({ href, label, short, icon: Icon }) => {
+        const active = path === href || path.startsWith(`${href}/`);
+        if (variant === "bar") {
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${active ? "text-ink" : "text-ink-soft"}`}
+            >
+              <Icon size={20} strokeWidth={active ? 2.4 : 1.8} aria-hidden />
+              {short}
+            </Link>
+          );
+        }
         return (
           <Link
-            key={item.href}
-            href={item.href}
+            key={href}
+            href={href}
             aria-current={active ? "page" : undefined}
-            className={`whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
-              active ? "bg-ink text-white" : "text-ink-soft hover:bg-paper hover:text-ink"
+            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-semibold transition-colors ${
+              active ? "bg-ink text-white" : "text-ink-soft hover:bg-wash hover:text-ink"
             }`}
           >
-            {item.label}
+            <Icon size={18} strokeWidth={2} aria-hidden />
+            {label}
           </Link>
         );
       })}

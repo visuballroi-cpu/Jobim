@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Check } from "lucide-react";
 import { savePreferences, type PrefsState } from "./actions";
 
 type Profile = {
@@ -15,6 +16,19 @@ type Profile = {
   salary_max?: number | null;
   excluded_companies?: string[] | null;
 } | null;
+
+/** A checkbox that looks like a toggle button. */
+function Chip({ name, value, label, checked }: { name: string; value: string; label: string; checked: boolean }) {
+  return (
+    <label className="cursor-pointer">
+      <input type="checkbox" name={name} value={value} defaultChecked={checked} className="peer sr-only" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3.5 py-1.5 text-sm font-semibold text-ink-soft transition-colors peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink [&>svg]:hidden peer-checked:[&>svg]:block">
+        <Check size={14} strokeWidth={3} aria-hidden />
+        {label}
+      </span>
+    </label>
+  );
+}
 
 export function PreferencesForm({ profile }: { profile: Profile }) {
   const [state, action, pending] = useActionState<PrefsState, FormData>(savePreferences, {});
@@ -57,21 +71,17 @@ export function PreferencesForm({ profile }: { profile: Profile }) {
       </label>
       <fieldset className="space-y-1.5">
         <legend className="label">Work mode</legend>
-        <div className="flex flex-wrap gap-4 pt-1 text-sm">
+        <div className="flex flex-wrap gap-2 pt-1">
           {[["onsite", "Onsite"], ["hybrid", "Hybrid"], ["remote", "Remote"]].map(([v, l]) => (
-            <label key={v} className="inline-flex items-center gap-1.5">
-              <input type="checkbox" name="work_modes" value={v} defaultChecked={profile?.work_modes?.includes(v) ?? true} /> {l}
-            </label>
+            <Chip key={v} name="work_modes" value={v} label={l} checked={profile?.work_modes?.includes(v) ?? true} />
           ))}
         </div>
       </fieldset>
       <fieldset className="space-y-1.5">
         <legend className="label">Posting language</legend>
-        <div className="flex flex-wrap gap-4 pt-1 text-sm">
+        <div className="flex flex-wrap gap-2 pt-1">
           {[["he", "Hebrew"], ["en", "English"]].map(([v, l]) => (
-            <label key={v} className="inline-flex items-center gap-1.5">
-              <input type="checkbox" name="job_languages" value={v} defaultChecked={profile?.job_languages?.includes(v) ?? true} /> {l}
-            </label>
+            <Chip key={v} name="job_languages" value={v} label={l} checked={profile?.job_languages?.includes(v) ?? true} />
           ))}
         </div>
       </fieldset>
@@ -92,7 +102,11 @@ export function PreferencesForm({ profile }: { profile: Profile }) {
         <button className="btn" disabled={pending}>
           {pending ? "Saving…" : "Save preferences"}
         </button>
-        {state.saved && !pending && <span className="text-sm text-ink-soft">Saved.</span>}
+        {state.saved && !pending && (
+          <span className="inline-flex items-center gap-1 text-sm font-semibold">
+            <Check size={16} aria-hidden /> Saved
+          </span>
+        )}
       </div>
     </form>
   );

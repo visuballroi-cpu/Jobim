@@ -1,17 +1,27 @@
 "use client";
 
 import { useActionState } from "react";
+import { RefreshCw } from "lucide-react";
 import { scanNow, type ScanState } from "@/app/(app)/jobs/actions";
 
 export function ScanButton() {
   const [state, action, pending] = useActionState<ScanState>(scanNow, {});
   return (
-    <form action={action} className="space-y-2">
-      <button className="btn-quiet" disabled={pending}>
-        {pending ? "Starting scan…" : "Scan for new jobs now"}
+    <form action={action} className="relative">
+      <button className="btn" disabled={pending}>
+        <RefreshCw size={16} className={pending ? "animate-spin" : ""} aria-hidden />
+        {pending ? "Starting scan…" : "Scan now"}
       </button>
-      {state.message && <p className="max-w-xs rounded-md bg-have/50 px-3 py-2 text-sm">{state.message}</p>}
-      {state.error && <p className="max-w-xs rounded-md bg-miss/50 px-3 py-2 text-sm">{state.error}</p>}
+      {(state.message || state.error) && (
+        <p
+          role="status"
+          className={`absolute right-0 top-full z-10 mt-2 w-72 rounded-lg border border-line px-3 py-2 text-sm shadow-lg ${
+            state.message ? "bg-have" : "bg-miss"
+          }`}
+        >
+          {state.message ?? state.error}
+        </p>
+      )}
     </form>
   );
 }

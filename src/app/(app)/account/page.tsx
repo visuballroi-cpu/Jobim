@@ -1,4 +1,6 @@
+import { KeyRound, LogOut, Search, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/ui";
 import { ChangePassword } from "./change-password";
 import { PreferencesForm } from "./preferences-form";
 
@@ -16,12 +18,12 @@ export default async function AccountPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-bold">My account</h1>
+      <PageHeader title="My account" description="Your search preferences and account settings." />
 
       <section className="card space-y-5" aria-labelledby="search-prefs">
         <div>
-          <h2 id="search-prefs" className="text-xl font-bold">
-            Search preferences
+          <h2 id="search-prefs" className="flex items-center gap-2 text-xl font-bold">
+            <Search size={20} aria-hidden /> Search preferences
           </h2>
           <p className="text-sm text-ink-soft">What Jobim scans for every morning and how your jobs are sorted.</p>
         </div>
@@ -29,8 +31,8 @@ export default async function AccountPage() {
       </section>
 
       <section className="card space-y-5" aria-labelledby="account-settings">
-        <h2 id="account-settings" className="text-xl font-bold">
-          Account settings
+        <h2 id="account-settings" className="flex items-center gap-2 text-xl font-bold">
+          <KeyRound size={20} aria-hidden /> Account settings
         </h2>
         <div>
           <p className="label">Email</p>
@@ -39,14 +41,19 @@ export default async function AccountPage() {
         <ChangePassword />
         <div className="border-t border-line pt-5">
           <form action="/auth/signout" method="post">
-            <button className="btn-quiet">Log out</button>
+            <button className="btn-quiet">
+              <LogOut size={16} aria-hidden /> Log out
+            </button>
           </form>
         </div>
       </section>
 
-      <section className="space-y-1 text-sm text-ink-soft">
+      <section className="flex gap-3 text-sm text-ink-soft">
+        <ShieldCheck size={20} className="shrink-0 text-ink" aria-hidden />
+        <div className="space-y-1">
         <p>Your resume, facts and applications are private to your account.</p>
         <p>To delete your account and all its data, contact the site owner. A self-serve option is coming.</p>
+        </div>
       </section>
     </div>
   );

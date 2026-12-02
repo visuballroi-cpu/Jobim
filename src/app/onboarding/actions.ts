@@ -2,50 +2,38 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { fileToText, parseResume } from "@/lib/resume/parse";
+import { aiMode } from "@/lib/ai/mode";
+import { buildParsePrompt, fileToText, parseResume, readPastedParse } from "@/lib/resume/parse";
+import type { ParseResult } from "@/lib/resume/schema";
 
-export type UploadState = { error?: string };
+export type UploadState = {
+  error?: string;
+  /** Manual mode: the prompt to run in Claude, and the stored file to attach the result to. */
+  manual?: { prompt: string; filePath: string };
+};
 
-export async function uploadResume(_prev: UploadState, formData: FormData): Promise<UploadState> {
-  const file = formData.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "Choose a PDF or DOCX file" };
-
+async function requireUser() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+  return { supabase, user };
+}
 
-  let text: string;
-  try {
-    text = await fileToText(file);
-  } catch (e) {
-    return { error: (e as Error).message };
-  }
-  if (text.trim().length < 200) return { error: "We couldn't read text from this file. If it's a scanned PDF, upload a text-based version." };
-
-  const path = `${user.id}/${Date.now()}-${file.name}`;
-  const { error: upErr } = await supabase.storage.from("resumes").upload(path, file);
-  if (upErr) return { error: `Saving the file failed: ${upErr.message}` };
-
-  let parsed;
-  try {
-    parsed = await parseResume(text);
-  } catch (e) {
-    return { error: `Resume analysis failed: ${(e as Error).message}` };
-  }
-
+async function saveParsed(filePath: string, parsed: ParseResult): Promise<string | null> {
+  const { supabase, user } = await requireUser();
   const { error: resErr } = await supabase.from("resumes").insert({
     user_id: user.id,
     kind: "master",
     language: "en",
-    file_path: path,
+    file_path: filePath,
     data: parsed.resume,
     quality: parsed.critique,
   });
-  if (resErr) return { error: resErr.message };
+  if (resErr) return resErr.message;
 
-  // Replace unverified facts from a previous upload; keep facts the user already verified.
+  // Replace unverified facts from a previous upload; keep facts the user already confirmed.
   await supabase.from("facts").delete().eq("user_id", user.id).eq("verified", false);
   if (parsed.facts.length) {
     const { error: factErr } = await supabase.from("facts").insert(
@@ -60,12 +48,64 @@ export async function uploadResume(_prev: UploadState, formData: FormData): Prom
         verified: false,
       })),
     );
-    if (factErr) return { error: factErr.message };
+    if (factErr) return factErr.message;
   }
 
-  await supabase
-    .from("profiles")
-    .upsert({ user_id: user.id, full_name: parsed.resume.basics.name }, { onConflict: "user_id", ignoreDuplicates: false });
+  await supabase.from("profiles").upsert({ user_id: user.id, full_name: parsed.resume.basics.name }, { onConflict: "user_id" });
+  return null;
+}
 
+export async function uploadResume(_prev: UploadState, formData: FormData): Promise<UploadState> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a PDF or DOCX file." };
+
+  const { supabase, user } = await requireUser();
+
+  let text: string;
+  try {
+    text = await fileToText(file);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  if (text.trim().length < 200) return { error: "We couldn't read text from this file. If it's a scanned PDF, upload a text-based version." };
+
+  const safeName = file.name.replace(/[^\w.\-]+/g, "_");
+  const filePath = `${user.id}/${Date.now()}-${safeName}`;
+  const { error: upErr } = await supabase.storage.from("resumes").upload(filePath, file);
+  if (upErr) return { error: `Saving the file failed: ${upErr.message}` };
+
+  if (aiMode() === "manual") {
+    return { manual: { prompt: buildParsePrompt(text), filePath } };
+  }
+
+  let parsed: ParseResult;
+  try {
+    parsed = await parseResume(text);
+  } catch (e) {
+    return { error: `Resume analysis failed: ${(e as Error).message}` };
+  }
+  const err = await saveParsed(filePath, parsed);
+  if (err) return { error: err };
+  redirect("/profile");
+}
+
+export type ImportState = { error?: string };
+
+/** Manual mode: the user pastes Claude's answer; we validate it with the same schema the API uses. */
+export async function importParsed(_prev: ImportState, formData: FormData): Promise<ImportState> {
+  const pasted = String(formData.get("answer") ?? "");
+  const filePath = String(formData.get("filePath") ?? "");
+  if (!pasted.trim()) return { error: "Paste Claude's answer first." };
+  const { user } = await requireUser();
+  if (!filePath.startsWith(`${user.id}/`)) return { error: "Upload your resume again and retry." };
+
+  let parsed: ParseResult;
+  try {
+    parsed = readPastedParse(pasted);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  const err = await saveParsed(filePath, parsed);
+  if (err) return { error: err };
   redirect("/profile");
 }

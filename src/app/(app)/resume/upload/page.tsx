@@ -27,6 +27,13 @@ export default function OnboardingPage() {
               hidden={{ filePath: state.manual.filePath }}
               submitLabel="Save and review my facts"
             />
+            <div className="border-t border-line pt-4 text-sm text-ink-soft">
+              Prefer to skip this?{" "}
+              <Link href="/resume/edit" className="font-semibold text-ink underline underline-offset-4">
+                Fill in your resume yourself
+              </Link>{" "}
+              in the builder instead.
+            </div>
           </>
         ) : (
           <>

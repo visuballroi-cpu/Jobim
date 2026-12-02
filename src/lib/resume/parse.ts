@@ -59,6 +59,11 @@ ${rawText}
 
 /** Manual mode: validate the pasted answer. Throws a readable error. */
 export function readPastedParse(pasted: string): ParseResult {
+  if (/HONESTY RULES|<resume>|"\$schema"/.test(pasted)) {
+    throw new Error(
+      "This is the prompt itself, not Claude's answer. Paste it into a new Claude chat, send it, wait for the reply, then copy Claude's reply here.",
+    );
+  }
   let json: unknown;
   try {
     json = extractJson(pasted);

@@ -31,7 +31,7 @@ export function ManualAiStep({
     <ol className="space-y-6">
       <li className="space-y-2">
         <p className="font-semibold">1. Copy the prompt</p>
-        <p className="text-sm text-ink-soft">It already contains your resume and exact instructions.</p>
+        <p className="text-sm text-ink-soft">It already contains your resume and exact instructions. Don&apos;t paste it below; it goes to Claude.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={copy} className="btn">
             {copied ? "Copied" : "Copy prompt"}
@@ -52,7 +52,8 @@ export function ManualAiStep({
         </a>
       </li>
       <li className="space-y-2">
-        <p className="font-semibold">3. Paste Claude&apos;s answer</p>
+        <p className="font-semibold">3. Paste Claude&apos;s reply</p>
+        <p className="text-sm text-ink-soft">Wait until Claude finishes answering, copy its whole reply (it starts with a code block), and paste it here.</p>
         <form action={formAction} className="space-y-3">
           {Object.entries(hidden ?? {}).map(([k, v]) => (
             <input key={k} type="hidden" name={k} value={v} />
@@ -62,7 +63,7 @@ export function ManualAiStep({
             required
             rows={8}
             className="input font-mono text-xs"
-            placeholder="Paste the whole reply here, including the ```json block"
+            placeholder="Paste Claude's reply here (not the prompt)"
           />
           {state.error && (
             <p role="alert" className="rounded-md bg-miss/50 px-3 py-2 text-sm">

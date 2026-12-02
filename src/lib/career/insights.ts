@@ -10,8 +10,8 @@ export type JobInfo = { title: string; company: string; location: string | null;
 /* ---------- Salary range ---------- */
 
 export const SalarySchema = z.object({
-  low: z.number().int().describe("Lower end, gross ILS per month"),
-  high: z.number().int().describe("Upper end, gross ILS per month"),
+  low: z.number().int().describe("25th percentile of the market for this role: gross ILS per month"),
+  high: z.number().int().describe("75th percentile of the market for this role: gross ILS per month"),
   typical: z.number().int().describe("Most likely figure, gross ILS per month"),
   companyType: z.string().describe("What kind of employer this is, e.g. early startup, growth-stage tech, enterprise, multinational R&D center, staffing agency, public sector"),
   seniority: z.string().describe("The level the ad describes, e.g. junior, mid, senior, team lead"),
@@ -21,10 +21,12 @@ export const SalarySchema = z.object({
 });
 export type Salary = z.infer<typeof SalarySchema>;
 
-const SALARY_SYSTEM = `You estimate the monthly gross salary range in Israel (ILS) for a job ad.
-- Base it on the role, the seniority the ad describes, the kind of company, and the location.
-- If the ad states a salary, the range must reflect it.
-- This is an estimate from general market knowledge, not live data: set confidence honestly and keep the range realistic, not optimistic.`;
+const SALARY_SYSTEM = `You estimate the monthly gross salary in Israel (ILS) for a job ad.
+- Give the middle of the market: "low" is the 25th percentile and "high" the 75th, for this role, at this level, at this kind of company, in this location. Not the extremes.
+- Keep it tight. For a clear role and level the gap between low and high should be about 15% of "typical" or less. Go wider only when the ad is genuinely vague, and then set confidence to "low" and say why in "basis".
+- If the ad states a salary, the range must reflect it and confidence is "high".
+- If salaries from similar Israeli ads are given, anchor to them and say so in "basis".
+- This is an estimate, not live market data: set confidence honestly and keep it realistic, not optimistic.`;
 
 /* ---------- Interview prep ---------- */
 
@@ -82,7 +84,19 @@ async function run<T>(system: string, user: string, schema: z.ZodType<T>, maxTok
   return msg.parsed_output as T;
 }
 
-export const estimateSalary = (job: JobInfo) => run(SALARY_SYSTEM, jobBlock(job), SalarySchema, 1500);
+export type Market = { n: number; p25: number; median: number; p75: number; titles: string[] };
+
+export const estimateSalary = (job: JobInfo, market: Market | null) =>
+  run(
+    SALARY_SYSTEM,
+    `${jobBlock(job)}${
+      market
+        ? `\n\nSalaries published in ${market.n} similar Israeli ads (monthly gross ILS): 25th percentile ${market.p25}, median ${market.median}, 75th percentile ${market.p75}. Example titles: ${market.titles.join("; ")}.`
+        : "\n\nNo similar ads with a published salary were found."
+    }`,
+    SalarySchema,
+    1500,
+  );
 
 export const prepareInterview = (job: JobInfo, resumeText: string, stage: string) =>
   run(PREP_SYSTEM, `${jobBlock(job)}\n\nInterview stage: ${stage}\n\n<resume>\n${resumeText}\n</resume>`, PrepSchema, 6000);

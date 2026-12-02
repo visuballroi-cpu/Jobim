@@ -65,7 +65,7 @@ export function SalaryCard({ appId, auto }: { appId: string; auto: boolean }) {
   return (
     <Shell
       title="Salary range"
-      subtitle="An estimate for this role in Israel, from the ad, the level, the company type and the location. Not live market data."
+      subtitle="The middle of the market for this role in Israel: most people in it earn within this range. Based on the ad, the level, the company type, the location, and salaries published in similar ads when there are any."
       pending={pending}
       hasData={!!s}
       onGenerate={() => load()}
@@ -81,6 +81,17 @@ export function SalaryCard({ appId, auto }: { appId: string; auto: boolean }) {
             </p>
             <p className="pb-1 text-sm text-ink-soft">gross / month · most likely around {ils(s.typical)}</p>
           </div>
+          {s.market ? (
+            <p className="rounded-xl bg-have/40 px-4 py-3 text-sm">
+              From {s.market.n} similar ads that published a salary: {ils(s.market.p25)} – {ils(s.market.p75)}, median {ils(s.market.median)}.
+            </p>
+          ) : s.market === undefined ? (
+            <p className="rounded-xl bg-close/50 px-4 py-3 text-sm">This range was made with the older, wider method. Click &quot;Make a new one&quot; for a tighter estimate.</p>
+          ) : (
+            <p className="rounded-xl bg-wash px-4 py-3 text-sm text-ink-soft">
+              None of the ads Jobim has collected for similar roles published a salary yet, so this range is the AI&apos;s estimate alone. It gets better as more ads come in.
+            </p>
+          )}
           <p className="flex flex-wrap gap-2 text-sm">
             <span className="rounded-full bg-wash px-3 py-0.5">{s.companyType}</span>
             <span className="rounded-full bg-wash px-3 py-0.5">{s.seniority}</span>

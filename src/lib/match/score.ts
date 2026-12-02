@@ -62,7 +62,7 @@ function roleTokens(s: string): Set<string> {
   );
 }
 
-function titleSimilarity(jobTitle: string, roles: string[]): number {
+export function titleSimilarity(jobTitle: string, roles: string[]): number {
   if (!roles.length) return 0.5;
   const job = roleTokens(jobTitle);
   let best = 0;

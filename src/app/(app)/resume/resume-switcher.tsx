@@ -27,8 +27,8 @@ export function ResumeSwitcher({ resumes, currentId }: { resumes: Summary[]; cur
               <Link
                 href={`/resume?id=${r.id}`}
                 aria-current={selected ? "page" : undefined}
-                className={`flex h-full items-start justify-between gap-3 rounded-lg border bg-paper p-4 transition-colors hover:border-ink-soft ${
-                  selected ? "border-ink ring-2 ring-ink" : "border-line"
+                className={`flex h-full items-start justify-between gap-3 rounded-2xl border bg-paper p-4 transition-colors hover:border-ink-soft ${
+                  selected ? "border-brand ring-2 ring-brand/15" : "border-line"
                 }`}
               >
                 <span className="min-w-0">
@@ -50,7 +50,7 @@ export function ResumeSwitcher({ resumes, currentId }: { resumes: Summary[]; cur
         <li>
           <Link
             href={`/resume/new?from=${currentId}`}
-            className="flex h-full min-h-[76px] items-center justify-center gap-2 rounded-lg border border-dashed border-line bg-paper p-4 font-semibold text-ink-soft transition-colors hover:border-ink-soft hover:text-ink"
+            className="flex h-full min-h-[76px] items-center justify-center gap-2 rounded-2xl border border-dashed border-line bg-paper p-4 font-semibold text-ink-soft transition-colors hover:border-ink-soft hover:text-ink"
           >
             <Plus size={18} aria-hidden /> New resume
           </Link>

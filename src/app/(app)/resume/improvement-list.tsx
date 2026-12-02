@@ -23,11 +23,12 @@ const hasPlaceholder = (s: string) => /\[[^\]]+\]/.test(s);
 function ItemCard({ item, resumeId, note, onNote, onText }: { item: Item; resumeId: string; note: string; onNote: (v: string) => void; onText: (v: string) => void }) {
   const [text, setText] = useState(item.suggestion);
   const [state, action, pending] = useActionState(applyEdit, {});
+  const [noteOpen, setNoteOpen] = useState(Boolean(note));
   const placeholders = text.match(/\[[^\]]+\]/g) ?? [];
   const canApply = Boolean(item.original && text.trim());
 
   return (
-    <li className="rounded-lg border border-line p-4">
+    <li className="rounded-xl border border-line p-4 sm:p-5">
       <form action={action} className="space-y-3">
         <input type="hidden" name="id" value={item.id} />
         <input type="hidden" name="resumeId" value={resumeId} />
@@ -72,19 +73,22 @@ function ItemCard({ item, resumeId, note, onNote, onText }: { item: Item; resume
           </p>
         )}
 
-        <div>
-          <label className="label inline-flex items-center gap-1.5" htmlFor={`note-${item.id}`}>
-            <MessageSquareText size={14} aria-hidden /> What do you want this to say?
-          </label>
-          <textarea
-            id={`note-${item.id}`}
-            value={note}
-            onChange={(e) => onNote(e.target.value)}
-            rows={2}
-            className="input text-sm"
-            placeholder="e.g. I led a team of 4 and cut release time by 30%. Keep it short."
-          />
-        </div>
+        {noteOpen ? (
+          <div>
+            <label className="label inline-flex items-center gap-1.5" htmlFor={`note-${item.id}`}>
+              <MessageSquareText size={14} aria-hidden /> What do you want this to say?
+            </label>
+            <textarea
+              id={`note-${item.id}`}
+              value={note}
+              onChange={(e) => onNote(e.target.value)}
+              rows={2}
+              autoFocus
+              className="input text-sm"
+              placeholder="e.g. I led a team of 4 and cut release time by 30%. Keep it short."
+            />
+          </div>
+        ) : null}
 
         {state.error && (
           <p role="alert" className="rounded-md bg-miss/50 px-3 py-2 text-sm">
@@ -99,7 +103,12 @@ function ItemCard({ item, resumeId, note, onNote, onText }: { item: Item; resume
               {pending ? "Applying…" : "Apply to my resume"}
             </button>
           )}
-          <button formAction={dismissItem} className="btn-quiet py-1.5">
+          {!noteOpen && (
+            <button type="button" onClick={() => setNoteOpen(true)} className="btn-quiet py-1.5">
+              <MessageSquareText size={16} aria-hidden /> Write it my way
+            </button>
+          )}
+          <button formAction={dismissItem} className="inline-flex items-center gap-1.5 px-2 py-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
             <X size={16} aria-hidden /> {canApply ? "Keep mine" : "Dismiss"}
           </button>
         </div>
@@ -151,12 +160,13 @@ export function ImprovementList({ items, resumeId }: { items: Item[]; resumeId: 
         ))}
       </ul>
 
-      <div className="sticky bottom-20 z-10 rounded-lg border border-line bg-paper p-4 shadow-sm md:bottom-4">
+      {(noted.length > 0 || result.error) && (
+      <div className="sticky bottom-20 z-10 rounded-2xl border border-brand/20 bg-brand-soft p-4 md:bottom-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-ink-soft">
             {noted.length
               ? `${noted.length} line${noted.length > 1 ? "s" : ""} with your notes. Jobim rewrites them using only your resume and what you wrote.`
-              : "Write what you want in any line above, then rewrite them all at once."}
+              : "Nothing to rewrite yet."}
           </p>
           <button type="button" className="btn" disabled={!noted.length || pending} onClick={rewrite}>
             {pending ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Sparkles size={16} aria-hidden />}
@@ -165,6 +175,7 @@ export function ImprovementList({ items, resumeId }: { items: Item[]; resumeId: 
         </div>
         {result.error && <p className="mt-3 rounded-md bg-miss/50 px-3 py-2 text-sm">{result.error}</p>}
       </div>
+      )}
 
       {result.manual && (
         <div className="card">

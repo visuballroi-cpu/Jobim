@@ -82,7 +82,7 @@ export default async function Dashboard() {
       <PageHeader title={firstName ? `${greeting()}, ${firstName}` : greeting()} description="Here's where your job search stands today." />
 
       {next && (
-        <section className="overflow-hidden rounded-xl bg-ink text-white" aria-labelledby="next-step">
+        <section className="overflow-hidden rounded-2xl bg-brand text-white" aria-labelledby="next-step">
           <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1.4fr_1fr] lg:items-center">
             <div>
               <p className="text-sm text-white/70">
@@ -92,7 +92,7 @@ export default async function Dashboard() {
                 {next.title}
               </h2>
               <p className="mt-2 max-w-xl text-white/80">{next.body}</p>
-              <Link href={next.href} className="mt-5 inline-flex items-center gap-2 rounded-md bg-have px-4 py-2.5 text-sm font-semibold text-ink hover:bg-white">
+              <Link href={next.href} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand hover:bg-brand-soft">
                 {next.cta} <ArrowRight size={16} aria-hidden />
               </Link>
             </div>
@@ -102,7 +102,7 @@ export default async function Dashboard() {
                   <span
                     aria-hidden
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                      s.done ? "bg-have text-ink" : s === next ? "border-2 border-have" : "border border-white/30"
+                      s.done ? "bg-white text-brand" : s === next ? "border-2 border-white" : "border border-white/35"
                     }`}
                   >
                     {s.done && <Check size={14} strokeWidth={3} />}
@@ -113,19 +113,19 @@ export default async function Dashboard() {
             </ol>
           </div>
           <div className="h-1.5 bg-white/10" aria-hidden>
-            <div className="h-full bg-have" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+            <div className="h-full bg-white" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
           </div>
         </section>
       )}
 
       <section aria-label="At a glance" className="grid gap-4 sm:grid-cols-3">
         {stats.map(({ label, value, sub, href, icon: Icon }) => (
-          <Link key={label} href={href} className="group rounded-xl border border-line bg-paper p-5 transition-colors hover:border-ink">
+          <Link key={label} href={href} className="group rounded-2xl border border-line bg-paper p-5 transition-colors hover:border-brand/40">
             <div className="flex items-center justify-between text-ink-soft">
               <span className="text-sm font-semibold">{label}</span>
               <Icon size={18} aria-hidden />
             </div>
-            <p className="mt-2 font-display text-4xl font-extrabold">{value}</p>
+            <p className="mt-3 text-4xl font-bold tracking-tight">{value}</p>
             <p className="mt-1 text-sm text-ink-soft">{sub}</p>
           </Link>
         ))}

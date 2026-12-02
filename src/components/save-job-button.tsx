@@ -11,7 +11,7 @@ export function SaveJobButton({ jobId, saved }: { jobId: string; saved: boolean 
 
   if (optimisticSaved) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-md bg-have/50 px-3 py-1.5 text-sm font-semibold">
+      <span className="inline-flex items-center gap-1.5 rounded-xl bg-brand-soft px-3 py-1.5 text-sm font-semibold text-brand">
         <BookmarkCheck size={16} aria-hidden /> Saved
       </span>
     );
@@ -19,7 +19,7 @@ export function SaveJobButton({ jobId, saved }: { jobId: string; saved: boolean 
   return (
     <button
       type="button"
-      className="btn py-1.5"
+      className="btn px-3 py-1.5"
       onClick={() =>
         start(async () => {
           setOptimisticSaved(true);

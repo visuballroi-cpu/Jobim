@@ -12,7 +12,7 @@ async function UserBlock() {
   const email = (data?.claims?.email as string | undefined) ?? "";
   return (
     <div className="flex items-center gap-3 border-t border-line pt-4">
-      <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink font-display text-sm font-bold uppercase text-white">
+      <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-bold uppercase text-brand">
         {email[0] ?? "?"}
       </span>
       <Link href="/account" className="min-w-0 flex-1 truncate text-sm text-ink-soft hover:text-ink" title={email}>

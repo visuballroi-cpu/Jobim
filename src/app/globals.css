@@ -1,28 +1,38 @@
 @import "tailwindcss";
 
 @theme inline {
+  /* One family for everything: Figtree. Hierarchy comes from size and weight, not a second face. */
   --font-sans: var(--font-body), system-ui, sans-serif;
-  --font-display: var(--font-display-face), var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-body), system-ui, sans-serif;
 
-  --color-ink: #16233a;          /* text, primary buttons */
-  --color-ink-soft: #4a5873;     /* secondary text */
-  --color-line: #dfe4ec;         /* borders */
+  --color-ink: #141b2d;          /* text */
+  --color-ink-soft: #5b6478;     /* secondary text */
+  --color-line: #e6e9f0;         /* borders */
   --color-paper: #ffffff;
-  --color-wash: #f3f5f9;         /* page background in the app */
-  --color-have: #a8ecc6;         /* highlighter: you have it */
-  --color-close: #ffe27a;        /* highlighter: close match */
-  --color-miss: #ffbcc3;         /* highlighter: missing */
+  --color-wash: #f6f7fb;         /* page background in the app */
+  --color-brand: #2445c7;        /* primary actions, links, active nav */
+  --color-brand-deep: #1b35a0;   /* hover */
+  --color-brand-soft: #eef1fd;   /* active nav, selected states */
+  --color-have: #bdeed2;         /* highlighter: you have it */
+  --color-close: #ffeaa0;        /* highlighter: close match */
+  --color-miss: #ffd3d8;         /* highlighter: missing */
 }
 
 body {
   font-family: var(--font-sans);
   color: var(--color-ink);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
 }
+
+::selection { background: var(--color-brand-soft); }
 
 /* Highlighter marks — the product's core visual language */
 .mark-have, .mark-close, .mark-miss {
@@ -58,24 +68,24 @@ h1, h2, h3, .font-display {
 /* App primitives — in the components layer so utility classes (w-auto, ps-9…) can override them */
 @layer components {
   .card {
-    @apply rounded-lg border border-line bg-paper p-6;
+    @apply rounded-2xl border border-line bg-paper p-6 sm:p-7;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#0c1626] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-deep disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
   }
   .btn-quiet {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-paper px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-[#cdd2de] hover:bg-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
   }
   .input {
-    @apply w-full rounded-md border border-line bg-paper px-3 py-2.5 text-sm text-ink placeholder:text-ink-soft/60 focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10;
+    @apply w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-soft/70 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10;
   }
   .label {
-    @apply block text-sm font-semibold text-ink;
+    @apply mb-1.5 block text-sm font-semibold text-ink;
   }
 
-  /* Skill chips on job cards: solid highlighter fill */
+  /* Skill chips on job cards: soft highlighter fill */
   .chip-have, .chip-close, .chip-miss {
-    @apply inline-block rounded-md px-2 py-0.5 text-[13px] font-semibold text-ink;
+    @apply inline-block rounded-full px-2.5 py-0.5 text-[13px] font-medium text-ink;
   }
   .chip-have { background: var(--color-have); }
   .chip-close { background: var(--color-close); }

@@ -30,7 +30,7 @@ function bandOf(r: FeedRow): (typeof BANDS)[number]["id"] {
 
 function Select({ name, value, options, label }: { name: string; value: string; options: [string, string][]; label: string }) {
   return (
-    <select name={name} defaultValue={value} aria-label={label} className="input w-auto py-2 pe-8">
+    <select name={name} defaultValue={value} aria-label={label} className="input w-full py-2 pe-8 text-sm sm:w-auto">
       {options.map(([v, l]) => (
         <option key={v} value={v}>
           {l}
@@ -106,8 +106,8 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
         </div>
       )}
 
-      <form className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-paper p-3">
-        <label className="relative min-w-56 flex-1">
+      <form className="grid grid-cols-2 items-center gap-2 rounded-2xl border border-line bg-paper p-3 sm:flex sm:flex-wrap">
+        <label className="relative col-span-2 w-full">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden />
           <input name="q" defaultValue={f.q} placeholder="Search title, company or skill" aria-label="Search" className="input py-2 ps-9" />
         </label>
@@ -116,7 +116,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
         <Select name="min" label="Minimum match" value={f.min} options={[["0", "Any match"], ["50", "50%+ match"], ["70", "70%+ match"], ["85", "85%+ match"]]} />
         <Select name="mode" label="Work mode" value={f.mode} options={[["any", "Any work mode"], ["onsite", "Onsite"], ["hybrid", "Hybrid"], ["remote", "Remote"]]} />
         <Select name="lang" label="Posting language" value={f.lang} options={[["all", "Hebrew & English"], ["he", "Hebrew only"], ["en", "English only"]]} />
-        <button className="btn py-2">
+        <button className="btn py-2 max-sm:col-span-2">
           <SlidersHorizontal size={16} aria-hidden /> Apply
         </button>
         {filtered && (

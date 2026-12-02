@@ -1,3 +1,4 @@
+import { Logo } from "@/components/ui";
 import Link from "next/link";
 
 const REQUIREMENTS = [
@@ -18,11 +19,11 @@ function PostingDemo() {
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-display text-xl font-bold">Backend Engineer</p>
+          <p className="text-xl font-bold">Backend Engineer</p>
           <p className="text-sm text-ink-soft">Riverbank Security, Tel Aviv, hybrid</p>
         </div>
         <div className="text-right">
-          <p className="font-display text-3xl font-extrabold leading-none">72%</p>
+          <p className="text-3xl font-bold leading-none">72%</p>
           <p className="text-xs text-ink-soft">match</p>
         </div>
       </div>
@@ -43,7 +44,7 @@ function PostingDemo() {
 
       <div className="mt-6 flex items-center justify-between rounded-md bg-wash px-4 py-3 text-sm">
         <span>After tailoring your resume to this role</span>
-        <span className="font-display text-lg font-bold">86%</span>
+        <span className="text-lg font-bold text-brand">86%</span>
       </div>
     </figure>
   );
@@ -72,7 +73,7 @@ export default function Landing() {
       {/* Hero */}
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-16 pb-20 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
         <div className="max-w-xl">
-          <h1 className="text-5xl font-extrabold leading-[1.02] sm:text-6xl">Know how well you fit before you apply.</h1>
+          <h1 className="text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">Know how well you fit before you apply.</h1>
           <p className="mt-6 text-lg leading-relaxed text-ink-soft">
             Jobim reads every new job, checks it against your resume line by line, and tailors your resume to the role,
             using only what&apos;s true about you. Then it gets you ready for the interview.
@@ -90,7 +91,7 @@ export default function Landing() {
       </section>
 
       {/* Honesty */}
-      <section className="bg-ink text-white">
+      <section className="bg-brand text-white">
         <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-[1fr_1.2fr] md:items-center">
           <h2 className="text-3xl font-bold leading-tight sm:text-4xl">Your resume, sharpened. Never invented.</h2>
           <p className="text-lg leading-relaxed text-white/80">
@@ -106,8 +107,8 @@ export default function Landing() {
         <h2 className="text-3xl font-bold sm:text-4xl">How Jobim works</h2>
         <ol className="mt-10 grid gap-x-8 gap-y-10 md:grid-cols-5">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="border-t-2 border-ink pt-4">
-              <span className="font-display text-sm font-bold text-ink-soft">{i + 1}</span>
+            <li key={s.title} className="border-t-2 border-brand pt-4">
+              <span className="text-sm font-bold text-brand">{i + 1}</span>
               <h3 className="mt-1 text-lg font-bold leading-snug">{s.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-ink-soft">{s.body}</p>
             </li>
@@ -142,7 +143,7 @@ export default function Landing() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-6 text-sm text-ink-soft">
-          <span className="font-display font-bold text-ink">jobim.</span>
+          <Logo className="text-lg" />
           <span>Your data stays private to your account.</span>
         </div>
       </footer>

@@ -57,7 +57,8 @@ export async function startScan(queries: string[], origin: string) {
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body?.error?.message ?? `HTTP ${res.status}`);
-      await db.from("scan_runs").insert({ source: source.id, apify_run_id: body.data.id, queries });
+      const { error: dbError } = await db.from("scan_runs").insert({ source: source.id, apify_run_id: body.data.id, queries });
+      if (dbError) console.error(`[scan] couldn't record run for ${source.id}: ${dbError.message}`);
       results.push({ source: source.id, ok: true });
     } catch (e) {
       const error = (e as Error).message;

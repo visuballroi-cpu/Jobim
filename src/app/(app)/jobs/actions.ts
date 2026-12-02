@@ -22,7 +22,7 @@ export async function scanNow(_prev: ScanState): Promise<ScanState> {
   const { supabase } = await requireUser();
   const { data: profile } = await supabase.from("profiles").select("target_roles").maybeSingle();
   const roles: string[] = profile?.target_roles ?? [];
-  if (!roles.length) return { error: "Add your target roles on the Profile page first. Jobim searches for those." };
+  if (!roles.length) return { error: "Add your target roles in My account first. Jobim searches for those." };
 
   // Cost guard: at most one manual scan per hour.
   const { data: last } = await supabase.from("scan_runs").select("started_at").order("started_at", { ascending: false }).limit(1).maybeSingle();
@@ -31,6 +31,7 @@ export async function scanNow(_prev: ScanState): Promise<ScanState> {
   }
   try {
     const result = await startScan(roles, appOrigin());
+    console.info(`[scan] manual: ${result.started} source(s) started`, JSON.stringify(result.results ?? result.reason));
     if (!result.started) return { error: result.reason ?? "The scan couldn't start. Try again in a few minutes." };
     return { message: "Scan started. New jobs appear here in 2–5 minutes. Refresh the page to see them." };
   } catch (e) {

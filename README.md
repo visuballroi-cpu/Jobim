@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Job Hunter
 
-## Getting Started
+A smart job-search platform: scans jobs, scores the match against your resume, tailors your resume per job (without ever inventing anything), prepares you for interviews, and learns from your feedback.
 
-First, run the development server:
+Spec: see the product spec doc (Hebrew).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Status — Sprint 1
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- [x] Next.js 16 + Supabase (Auth, Postgres, Storage) + RTL Hebrew UI, installable as a PWA
+- [x] Full DB schema with Row Level Security (`supabase/migrations/0001_init.sql`)
+- [x] Resume upload (PDF/DOCX) → structured JSON Resume + critique (Claude Sonnet)
+- [x] **Facts vault**: every skill/tool/experience extracted with its source phrase; only user-verified facts will be used for tailoring
+- [x] Search preferences (roles, city, distance, work mode, job language, salary)
+- [ ] Sprint 2: Apify ingestion, requirement extraction, match score, job feed
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Supabase** — create a free project at supabase.com.
+   - SQL Editor → paste and run `supabase/migrations/0001_init.sql`.
+   - Authentication → URL Configuration → add `http://localhost:3000/auth/callback` (and your Vercel URL later) to Redirect URLs.
+2. **Claude API key** — create one in the Claude Console (platform.claude.com) and add a few dollars of credit.
+3. Copy `.env.example` to `.env.local` and fill in the values.
+4. `npm install && npm run dev` → http://localhost:3000
 
-## Learn More
+## Deploy
 
-To learn more about Next.js, take a look at the following resources:
+Import the GitHub repo in Vercel, add the same env vars, deploy. Add the Vercel URL's `/auth/callback` to Supabase redirect URLs.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Principles
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Honesty is enforced in code, not just prompts.** The platform never adds, upgrades or implies a skill, tool, title or experience the user hasn't verified.
+- **Models are configuration.** `src/lib/ai/models.ts` routes high-volume work to Haiku and writing to Sonnet; swap via env vars.

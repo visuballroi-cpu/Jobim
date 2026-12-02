@@ -1,0 +1,11 @@
+{
+  "name": "Job Hunter",
+  "short_name": "JobHunter",
+  "start_url": "/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "he",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "icons": []
+}

@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -12,6 +11,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  experimental: {
+    serverActions: { bodySizeLimit: "10mb" }, // resume uploads
+  },
+  serverExternalPackages: ["unpdf", "mammoth"],
 };
 
 export default nextConfig;

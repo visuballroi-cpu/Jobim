@@ -1,0 +1,69 @@
+import { z } from "zod/v4";
+
+/** Subset of the JSON Resume schema (https://jsonresume.org/schema) — the canonical resume data format. */
+export const ResumeSchema = z.object({
+  basics: z.object({
+    name: z.string(),
+    label: z.string().nullable(),
+    email: z.string().nullable(),
+    phone: z.string().nullable(),
+    summary: z.string().nullable(),
+    location: z.object({ city: z.string().nullable(), countryCode: z.string().nullable() }).nullable(),
+    profiles: z.array(z.object({ network: z.string(), url: z.string() })),
+  }),
+  work: z.array(
+    z.object({
+      name: z.string(),
+      position: z.string(),
+      startDate: z.string().nullable().describe("YYYY-MM or YYYY"),
+      endDate: z.string().nullable().describe("YYYY-MM, YYYY, or null if current"),
+      summary: z.string().nullable(),
+      highlights: z.array(z.string()),
+    }),
+  ),
+  education: z.array(
+    z.object({
+      institution: z.string(),
+      area: z.string().nullable(),
+      studyType: z.string().nullable(),
+      startDate: z.string().nullable(),
+      endDate: z.string().nullable(),
+    }),
+  ),
+  skills: z.array(z.object({ name: z.string(), keywords: z.array(z.string()) })),
+  certificates: z.array(z.object({ name: z.string(), issuer: z.string().nullable(), date: z.string().nullable() })),
+  languages: z.array(z.object({ language: z.string(), fluency: z.string().nullable() })),
+  projects: z.array(z.object({ name: z.string(), description: z.string().nullable(), highlights: z.array(z.string()) })),
+});
+export type Resume = z.infer<typeof ResumeSchema>;
+
+export const FactSchema = z.object({
+  kind: z.enum(["skill", "tool", "experience", "education", "certification", "language", "achievement", "project"]),
+  label: z.string(),
+  level: z.enum(["familiar", "working", "expert"]).nullable().describe("Only if the resume states or clearly implies it; otherwise null"),
+  years: z.number().nullable().describe("Only if derivable from dates in the resume; otherwise null"),
+  evidence: z.string().describe("The exact phrase from the resume that supports this fact"),
+});
+export type Fact = z.infer<typeof FactSchema>;
+
+export const CritiqueSchema = z.object({
+  score: z.number().int().min(0).max(100),
+  strengths: z.array(z.string()),
+  issues: z.array(
+    z.object({
+      severity: z.enum(["high", "medium", "low"]),
+      area: z.string(),
+      problem: z.string(),
+      suggestion: z.string().describe("A concrete fix that uses only information already in the resume, or asks the user for missing info"),
+    }),
+  ),
+});
+export type Critique = z.infer<typeof CritiqueSchema>;
+
+export const ParseResultSchema = z.object({
+  resume: ResumeSchema,
+  facts: z.array(FactSchema),
+  critique: CritiqueSchema,
+  sourceLanguage: z.string().describe("ISO code of the uploaded resume's language"),
+});
+export type ParseResult = z.infer<typeof ParseResultSchema>;

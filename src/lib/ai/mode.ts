@@ -13,13 +13,16 @@ export function aiMode(): AiMode {
 }
 
 /**
- * Who does which job. The review (scores, notes, what to fix) always comes from Claude:
- * through the API if there's a key, otherwise by copy-paste in the user's own Claude.
- * Reading an upload and rewriting lines can run on Gemini automatically.
+ * Who does which job, always automatic when a key exists:
+ * - the review (score, notes, a fix per line) comes from Claude, falling back to Gemini;
+ * - reading an upload and rewriting lines run on Gemini (free), falling back to Claude.
+ * Copy-paste ("manual") is only used when no key is set at all.
  */
 export function aiModeFor(task: "parse" | "review" | "rewrite"): AiMode {
-  if (task === "review") return process.env.ANTHROPIC_API_KEY ? "api" : "manual";
-  return aiMode();
+  const claude = Boolean(process.env.ANTHROPIC_API_KEY);
+  const gemini = Boolean(process.env.GEMINI_API_KEY);
+  if (task === "review") return claude ? "api" : gemini ? "gemini" : "manual";
+  return gemini ? "gemini" : claude ? "api" : "manual";
 }
 
 /** Pulls the JSON object out of a pasted model answer (tolerates ```json fences and surrounding prose). */

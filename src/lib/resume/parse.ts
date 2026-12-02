@@ -3,7 +3,7 @@ import mammoth from "mammoth";
 import { z } from "zod/v4";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { anthropic, MODELS } from "@/lib/ai/models";
-import { aiMode, extractJson } from "@/lib/ai/mode";
+import { aiModeFor, extractJson } from "@/lib/ai/mode";
 import { geminiJson } from "@/lib/ai/gemini";
 import { CritiqueSchema, ParseResultSchema, RewriteSchema, type Critique, type ParseResult, type Rewrite } from "./schema";
 import type { ZodType } from "zod/v4";
@@ -46,7 +46,7 @@ Output the resume in English (translate faithfully if the source is in another l
 
 /** API mode: Claude is called from the server. */
 export async function parseResume(rawText: string): Promise<ParseResult> {
-  if (aiMode() === "gemini") return geminiJson(buildParsePrompt(rawText), ParseResultSchema);
+  if (aiModeFor("parse") === "gemini") return geminiJson(buildParsePrompt(rawText), ParseResultSchema);
   const msg = await anthropic().messages.parse({
     model: MODELS.writer,
     max_tokens: 8000,
@@ -121,6 +121,7 @@ ${resumeText}
 }
 
 export async function reviewResume(resumeText: string, targetRole?: string): Promise<Critique> {
+  if (aiModeFor("review") === "gemini") return geminiJson(buildReviewPrompt(resumeText, targetRole), CritiqueSchema);
   const msg = await anthropic().messages.parse({
     model: MODELS.writer,
     max_tokens: 6000,
@@ -167,7 +168,7 @@ ${rewriteBody(resumeText, items)}`;
 }
 
 export async function rewriteLines(resumeText: string, items: RewriteRequest[], targetRole?: string): Promise<Rewrite> {
-  if (aiMode() === "gemini") return geminiJson(buildRewritePrompt(resumeText, items, targetRole), RewriteSchema);
+  if (aiModeFor("rewrite") === "gemini") return geminiJson(buildRewritePrompt(resumeText, items, targetRole), RewriteSchema);
   const msg = await anthropic().messages.parse({
     model: MODELS.writer,
     max_tokens: 4000,

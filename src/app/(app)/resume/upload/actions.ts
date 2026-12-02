@@ -88,10 +88,11 @@ export async function uploadResume(_prev: UploadState, formData: FormData): Prom
   } catch (e) {
     return { error: `Resume analysis failed: ${(e as Error).message}` };
   }
-  // Gemini only reads the file; the review comes from Claude as the next step.
-  const saved = await saveParsed(filePath, parsed, mode === "api");
+  // When the file was read by Gemini, the review comes from Claude as the next step.
+  const sameModel = mode === aiModeFor("review");
+  const saved = await saveParsed(filePath, parsed, sameModel);
   if (saved.error) return { error: saved.error };
-  redirect(mode === "api" ? `/resume?id=${saved.id}` : `/resume/review?id=${saved.id}&new=1`);
+  redirect(sameModel ? `/resume?id=${saved.id}` : `/resume/review?id=${saved.id}&new=1`);
 }
 
 export type ImportState = { error?: string };

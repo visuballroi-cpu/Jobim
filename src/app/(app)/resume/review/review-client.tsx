@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import { ManualAiStep } from "@/components/manual-ai-step";
 import { importReview, requestReview, type ReviewState } from "../review-actions";
@@ -9,6 +9,14 @@ import { importReview, requestReview, type ReviewState } from "../review-actions
 export function ReviewClient({ resumeId, name, targetRole, fresh }: { resumeId: string; name: string; targetRole: string; fresh?: boolean }) {
   const [state, setState] = useState<ReviewState>({});
   const [pending, start] = useTransition();
+  const started = useRef(false);
+
+  // Right after an upload, start the review without another click.
+  useEffect(() => {
+    if (!fresh || started.current) return;
+    started.current = true;
+    start(async () => setState(await requestReview(resumeId)));
+  }, [fresh, resumeId]);
 
   return (
     <div className="max-w-2xl card space-y-5">
@@ -17,7 +25,7 @@ export function ReviewClient({ resumeId, name, targetRole, fresh }: { resumeId: 
       </Link>
       {fresh && (
         <p className="rounded-md bg-have/40 px-3 py-2 text-sm">
-          Your resume is in, and your details and facts are filled in. Last step: Claude reviews it and suggests a fix for each line.
+          Your resume is in, and your details and facts are filled in. Now Claude reviews it and suggests a fix for each line.
         </p>
       )}
       <div>
@@ -35,7 +43,7 @@ export function ReviewClient({ resumeId, name, targetRole, fresh }: { resumeId: 
         <>
           <button type="button" className="btn" disabled={pending} onClick={() => start(async () => setState(await requestReview(resumeId)))}>
             {pending ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <Sparkles size={16} aria-hidden />}
-            {pending ? "Preparing…" : "Review my resume"}
+            {pending ? "Reviewing… this takes about half a minute" : "Review my resume"}
           </button>
           {state.error && <p className="rounded-md bg-miss/50 px-3 py-2 text-sm">{state.error}</p>}
         </>

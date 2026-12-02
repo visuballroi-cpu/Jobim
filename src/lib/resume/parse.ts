@@ -168,7 +168,7 @@ ${rewriteBody(resumeText, items)}`;
 }
 
 export async function rewriteLines(resumeText: string, items: RewriteRequest[], targetRole?: string): Promise<Rewrite> {
-  if (aiModeFor("rewrite") === "gemini") return geminiJson(buildRewritePrompt(resumeText, items, targetRole), RewriteSchema);
+  if (aiModeFor("rewrite") === "gemini") return geminiJson(buildRewritePrompt(resumeText, items, targetRole), RewriteSchema, "quick");
   const msg = await anthropic().messages.parse({
     model: MODELS.writer,
     max_tokens: 4000,

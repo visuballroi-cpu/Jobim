@@ -6,7 +6,18 @@ import { extractJson } from "./mode";
  * It gets the same self-contained prompts as manual mode (instructions + JSON Schema),
  * and its answer goes through the same zod validation, so honesty rules are identical.
  */
-const MODELS = [process.env.GEMINI_MODEL, "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean) as string[];
+const MODELS = [
+  ...new Set(
+    [process.env.GEMINI_MODEL, "gemini-3.5-flash", "gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"].filter(
+      Boolean,
+    ) as string[],
+  ),
+];
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Busy or out of quota for this model: worth trying another one. */
+const isBusy = (status: number, message = "") => status === 429 || status >= 500 || /high demand|overloaded|unavailable|quota|exhausted/i.test(message);
+const isMissing = (status: number, message = "") => status === 404 || (status === 400 && /model/i.test(message));
 
 async function generate(model: string, prompt: string): Promise<{ status: number; text?: string; message?: string }> {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -34,24 +45,42 @@ function validate<T>(text: string, schema: ZodType<T>): { ok: true; value: T } |
 
 export async function geminiJson<T>(prompt: string, schema: ZodType<T>): Promise<T> {
   let lastError = "";
+  let allBusy = true;
   for (const model of MODELS) {
     let r = await generate(model, prompt);
-    if (r.status === 404 || (r.status === 400 && /model/i.test(r.message ?? ""))) {
-      lastError = r.message ?? "model not available";
-      continue; // try the next model name
+    if (r.status !== 200 && isBusy(r.status, r.message)) {
+      await sleep(1500); // short spikes often clear in a second or two
+      r = await generate(model, prompt);
     }
-    if (r.status === 429) throw new Error("The free AI quota is used up for now. Try again in a minute, or tomorrow if the daily limit was reached.");
-    if (r.status !== 200) throw new Error(r.message ?? `AI request failed (${r.status})`);
+    if (r.status !== 200) {
+      lastError = r.message ?? `status ${r.status}`;
+      if (isMissing(r.status, r.message)) {
+        allBusy = false;
+        continue;
+      }
+      if (isBusy(r.status, r.message)) continue; // try the next model
+      throw new Error(lastError);
+    }
 
     let v = validate(r.text ?? "", schema);
     if (!v.ok) {
       // One retry, telling the model exactly what was wrong.
-      r = await generate(model, `${prompt}\n\nYour previous answer was invalid (${v.why}). Return the full JSON object again, matching the schema exactly.`);
-      if (r.status !== 200) throw new Error(r.message ?? `AI request failed (${r.status})`);
-      v = validate(r.text ?? "", schema);
-      if (!v.ok) throw new Error(`The AI answer didn't match the expected format: ${v.why}`);
+      const again = await generate(model, `${prompt}\n\nYour previous answer was invalid (${v.why}). Return the full JSON object again, matching the schema exactly.`);
+      if (again.status !== 200) {
+        lastError = again.message ?? `status ${again.status}`;
+        continue;
+      }
+      v = validate(again.text ?? "", schema);
+      if (!v.ok) {
+        lastError = `The AI answer didn't match the expected format: ${v.why}`;
+        continue;
+      }
     }
     return v.value;
   }
-  throw new Error(`No Gemini model was available: ${lastError}`);
+  throw new Error(
+    allBusy
+      ? "The free AI service is busy right now. Wait a minute and try again."
+      : `The AI service didn't respond properly: ${lastError}`,
+  );
 }
